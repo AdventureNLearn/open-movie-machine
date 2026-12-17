@@ -1,0 +1,6 @@
+row_id,bus,cue_id,snd_or_mus_id,shot_id,file,in_frame,out_frame,gain_db,fade_in_frames,fade_out_frames,prelap_frames,duck_db,duck_attack_ms,duck_release_ms,loop_or_trim,palette,notes
+DIA-0001,dialogue,LINE-001,VO-001,[SC-01],dialogue/VO-001.wav,0,72,0,0,0,0,,,,,,[Speaker]: [locked line]. Lip sync: yes/no.
+MUS-0001,music,CUE-001,MUS-001,[SC-01],music/MUS-001.wav,0,240,-12,24,24,0,-6,150,400,trim,[palette ID],"[Track title, artist, license]"
+SFX-0001,sfx,CUE-002,SND-001,[SC-01],sfx/SND-001.wav,0,24,0,0,0,0,,,,trim,[palette ID],[Short description]. 10 ms anti-click fades are added automatically when fades are 0.
+AMB-0001,ambience,CUE-003,SND-002,[SC-02],ambience/SND-002.wav,96,216,-6,12,12,0,,,,loop,[palette ID],[Room tone or place ambience]
+AMB-0002,ambience,SILENCE-[SC-02],SILENCE,[SC-02],,200,216,,,,,,,,silence,[palette ID],Intentional silence. Do not add fades.

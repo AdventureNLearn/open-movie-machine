@@ -1,0 +1,97 @@
+name: "Guest Character Request (THE FROG CREW, optional)"
+description: Optional community form for THE FROG CREW. Design your own original armored battle frog for the series.
+title: "[Guest Frog]: "
+labels:
+  - guest-character
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for wanting to join THE FROG CREW!
+
+        **Before you submit, please read:**
+        - Everything in this Issue is **public** and stays public. Do **not** include email addresses, phone numbers, addresses, real names, or the real name of any minor.
+        - Your character must be **original**. Do not use copyrighted or trademarked characters, celebrities, brand mascots, or fan art of someone else's character.
+        - Frogs in this series are **original armored battle frogs** with a dramatic, dark-armored look. Never Pepe, and never cute cartoon frogs.
+        - Requests are reviewed by hand by @AdventureNLearn. Submitting does not guarantee inclusion.
+        - Guest character work begins after Episode 1 wraps.
+
+  - type: input
+    id: callsign
+    attributes:
+      label: Character Code Name / Callsign
+      description: The name your frog goes by in the crew. Use a made-up name, not a real person's name.
+      placeholder: "e.g., Iron Leap"
+    validations:
+      required: true
+
+  - type: input
+    id: credit_handle
+    attributes:
+      label: Your X / GitHub Handle for Credit (public, optional)
+      description: This handle will be public. Leave it blank if you prefer no credit.
+      placeholder: "@yourhandle"
+    validations:
+      required: false
+
+  - type: input
+    id: role
+    attributes:
+      label: Role or Specialty in the Crew / World
+      description: What your frog does.
+      placeholder: "e.g., pathfinder, signal reader, heavy engineer, mystic"
+    validations:
+      required: false
+
+  - type: textarea
+    id: look
+    attributes:
+      label: Armor, Gear & Visual Look
+      description: Describe an original armored battle frog in a dramatic, dark-armored look (never Pepe, never cute). Include colors or palette, armor style, signature props, and any markings or insignia.
+      placeholder: |
+        Armor: dark slate plate with gold trim
+        Colors: navy, gold, cyan glow
+        Gear: twin signal lanterns, short cloak
+        Markings: a scratched star on the chest plate
+    validations:
+      required: true
+
+  - type: textarea
+    id: personality
+    attributes:
+      label: Personality & 1-2 Sample Lines / Catchphrase
+      description: Who is your frog, and how do they talk? Add one or two lines they might say.
+      placeholder: |
+        Personality: steady, dry humor, always first to volunteer
+        Line: "Hold the line. I've got the flank."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: voice_vibe
+    attributes:
+      label: Voice Vibe
+      description: Pick the feel of your frog's voice.
+      options:
+        - Deep / gravelly
+        - Calm / measured
+        - Sharp / energetic
+        - Warm / raspy
+        - Mysterious / eerie
+        - Let the director audition 3 options for me to pick
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Originality & Public License Confirmation
+      options:
+        - label: I confirm this is an original character concept and does not use any copyrighted or trademarked character, celebrity, or brand.
+          required: true
+        - label: I confirm this request contains no personal data and no information about any minor.
+          required: true
+        - label: I understand this Issue is public and will stay public.
+          required: true
+        - label: I give @AdventureNLearn permission to adapt and feature this character in THE FROG CREW, with credit if I provided a handle.
+          required: true
