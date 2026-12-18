@@ -25,8 +25,11 @@ Please read this before you clone, run, or post anything.
 | [templates/AUDIO-BUS-TEMPLATE.csv](templates/AUDIO-BUS-TEMPLATE.csv) | Blank audio bus (one row per cue, placed by frame) |
 | [templates/SOUND-STYLE-TEMPLATE.md](templates/SOUND-STYLE-TEMPLATE.md) | Blank sound palette |
 | [templates/STYLE-CONTRACT-TEMPLATE.md](templates/STYLE-CONTRACT-TEMPLATE.md) | Blank visual style contract |
+| [templates/CHARACTER-RIG-CONFIG.example.json](templates/CHARACTER-RIG-CONFIG.example.json) | Example character geometry & landmark config for 60 fps cel-rig lip sync |
 | [scripts/build_episode.py](scripts/build_episode.py) | Deterministic FFmpeg assembly and loudness QA |
 | [scripts/make_smoke_test.py](scripts/make_smoke_test.py) | Builds a tiny 2-shot demo project and checks the result |
+| [scripts/rhubarb_cel_rig.py](scripts/rhubarb_cel_rig.py) | Local CPU 60 fps Rhubarb cel-rig lip-sync renderer |
+| [scripts/make_lip_sync_smoke_test.py](scripts/make_lip_sync_smoke_test.py) | Synthetic 5-plate smoke test for `rhubarb_cel_rig.py` |
 | [scripts/README.md](scripts/README.md) | Script usage, inputs, safe defaults |
 | [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) | Optional *THE FROG CREW* guest character request form |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, and the guest character guide |
@@ -34,7 +37,11 @@ Please read this before you clone, run, or post anything.
 
 ## Quickstart
 
-Requirements: Python 3.9 or newer, and FFmpeg (`ffmpeg` and `ffprobe` on PATH). No third-party Python libraries.
+Requirements: Python 3.9 or newer, and FFmpeg (`ffmpeg` and `ffprobe` on PATH). Episode assembly (`build_episode.py`, `make_smoke_test.py`) uses the Python standard library only. The optional 60 fps cel-rig lip-sync script (`rhubarb_cel_rig.py`) additionally uses `numpy`, `opencv-python`, `Pillow`, and optionally the Rhubarb Lip Sync CLI. Install the lip-sync dependencies with:
+
+```bash
+python3 -m pip install numpy opencv-python Pillow
+```
 
 ```bash
 # 1. Get the template
