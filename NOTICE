@@ -19,3 +19,31 @@ Third-party material
 Media you make with this template, such as your own scripts, art, voices,
 music and sound effects, is not covered by these licenses. Use only
 material you have the right to use, and follow its license terms.
+
+Third-party tools
+-----------------
+The scripts in this repository call these third-party tools. Open Movie
+Machine does not bundle or redistribute any of them. Users install each
+tool separately, and each tool stays under its own license:
+
+- Rhubarb Lip Sync by Daniel S. Wolf
+  https://github.com/DanielSWolf/rhubarb-lip-sync
+  MIT License
+
+- FFmpeg
+  https://ffmpeg.org/
+  GNU Lesser General Public License (LGPL) version 2.1 or later.
+  A build that includes FFmpeg's optional GPL-covered parts is under
+  the GNU General Public License (GPL) version 2 or later.
+
+- NumPy
+  https://numpy.org/
+  BSD-3-Clause
+
+- OpenCV
+  https://opencv.org/
+  Apache-2.0
+
+- Pillow
+  https://python-pillow.org/
+  MIT-CMU

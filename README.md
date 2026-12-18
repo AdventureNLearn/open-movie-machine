@@ -112,6 +112,18 @@ How guest character requests work:
 
 Submitted character concepts stay credited to their creators. By submitting, you give @AdventureNLearn permission to adapt and feature your character in *THE FROG CREW* with credit, as stated in the request form.
 
+## Built With / Third-Party Tool Credits
+
+The scripts in this repository call these third-party tools. Open Movie Machine does not bundle or redistribute any of them. You install each one separately, and each stays under its own license.
+
+| Tool | Used for | License |
+|---|---|---|
+| [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) by Daniel S. Wolf | Optional: mouth cues for the cel-rig lip-sync script | MIT License |
+| [FFmpeg](https://ffmpeg.org/) | Assembly, encoding and loudness checks (`ffmpeg` and `ffprobe`) | GNU Lesser General Public License (LGPL) version 2.1 or later. A build that includes FFmpeg's optional GPL-covered parts is under the GNU General Public License (GPL) version 2 or later. |
+| [NumPy](https://numpy.org/) | Cel-rig lip-sync script | BSD-3-Clause |
+| [OpenCV](https://opencv.org/) | Cel-rig lip-sync script (`opencv-python`) | Apache-2.0 |
+| [Pillow](https://python-pillow.org/) | Cel-rig lip-sync script | MIT-CMU |
+
 ## License
 
 This repository uses two licenses:
