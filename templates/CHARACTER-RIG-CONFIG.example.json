@@ -1,0 +1,264 @@
+{
+  "_comment": "Example character geometry and landmark config for scripts/rhubarb_cel_rig.py (1024x1024 aligned cel bank). Adjust coordinates to match your character's aligned plates.",
+  "video": {
+    "fps": 60,
+    "out_width": 1280,
+    "out_height": 720,
+    "crop_x0": 0,
+    "crop_y0": 150,
+    "crop_width": 1024,
+    "crop_height": 576,
+    "crf": 16,
+    "preset": "medium",
+    "audio_bitrate": "192k",
+    "audio_rate": 48000
+  },
+  "cel_files": {
+    "A": "cel_A_press.png",
+    "C": "cel_C_mid.png",
+    "D": "cel_D_wide.png",
+    "F": "cel_F_pursed_quirk.png",
+    "blink": "cel_blink.png"
+  },
+  "flow_sigma": 7,
+  "mouth": {
+    "seam_guess_x": [
+      0,
+      320,
+      400,
+      460,
+      512,
+      564,
+      624,
+      704,
+      1023
+    ],
+    "seam_guess_y": [
+      460,
+      460,
+      456,
+      462,
+      464,
+      462,
+      456,
+      460,
+      460
+    ],
+    "seam_track_rad": 12,
+    "seam_track_x0": 300,
+    "seam_track_x1": 724,
+    "ridge_track_x0": 310,
+    "ridge_track_x1": 714,
+    "base_ridge_offset": 4,
+    "open_ridge_offset": 30,
+    "base_ridge_y_end": 505,
+    "open_ridge_y_end": 575,
+    "wide_ridge_y_end": 585,
+    "corner_left_x": 320,
+    "corner_right_x": 704,
+    "center_x": 512,
+    "jaw_vy_y0": 590,
+    "jaw_vy_span": 120,
+    "zone_cx": 512,
+    "zone_cy": 530,
+    "zone_rx": 250,
+    "zone_ry": 190,
+    "zone_top_y": 380,
+    "zone_left_x": 250,
+    "collar_guard_y": [
+      0,
+      500,
+      600,
+      700,
+      1024
+    ],
+    "collar_guard_x": [
+      1024,
+      780,
+      740,
+      720,
+      720
+    ],
+    "skin_left_x": 260,
+    "skin_bottom_y": 650,
+    "tongue_half_w": 150,
+    "tongue_sheen_w": 95,
+    "lip_inward_span": 180
+  },
+  "nose": {
+    "lock_y": 404,
+    "nostrils": [
+      [
+        456,
+        352,
+        14,
+        18
+      ],
+      [
+        568,
+        352,
+        14,
+        18
+      ]
+    ],
+    "bridge_cx": 512,
+    "bridge_cy": 330,
+    "bridge_rx": 34,
+    "bridge_ry": 40,
+    "bridge_hard_half_w": 26,
+    "bridge_hard_y0": 285,
+    "bridge_hard_y1": 340,
+    "bridge_verify_box": [
+      492,
+      296,
+      532,
+      314
+    ]
+  },
+  "eyes": {
+    "interiors": [
+      [
+        372,
+        290,
+        44,
+        22,
+        2
+      ],
+      [
+        652,
+        290,
+        44,
+        22,
+        -2
+      ]
+    ],
+    "zones": [
+      [
+        372,
+        282
+      ],
+      [
+        652,
+        282
+      ]
+    ],
+    "zone_rx": 120,
+    "zone_ry": 100,
+    "zone_top_y": 150,
+    "zone_bottom_y": 372,
+    "brows": [
+      [
+        372,
+        236,
+        78,
+        40
+      ],
+      [
+        652,
+        236,
+        78,
+        40
+      ]
+    ],
+    "under_eye": [
+      [
+        372,
+        330,
+        62,
+        20
+      ],
+      [
+        652,
+        330,
+        62,
+        20
+      ]
+    ],
+    "under_eye_top_y": 312,
+    "under_eye_bottom_y": 372
+  },
+  "cheeks": {
+    "pads": [
+      [
+        300,
+        452,
+        34,
+        30
+      ],
+      [
+        724,
+        452,
+        34,
+        30
+      ]
+    ],
+    "walls": [
+      [
+        320,
+        505,
+        52,
+        62
+      ],
+      [
+        704,
+        505,
+        52,
+        62
+      ]
+    ],
+    "corner_down": [
+      [
+        332,
+        470,
+        26,
+        22
+      ],
+      [
+        692,
+        470,
+        26,
+        22
+      ]
+    ]
+  },
+  "head": {
+    "pivot_x": 512,
+    "pivot_y": 760,
+    "scale": 1.03
+  },
+  "performance": {
+    "blinks": [
+      1.8,
+      3.9
+    ],
+    "quirk_beats": [
+      {
+        "start": 2,
+        "end": 3.2,
+        "attack": 0.22,
+        "release": 0.22,
+        "weight": 1,
+        "glance_x": -5
+      }
+    ],
+    "stern_beats": [],
+    "flare_accents": [],
+    "head_nod_beats": [
+      {
+        "start": 0.25,
+        "end": 0.85,
+        "attack": 0.16,
+        "release": 0.25,
+        "amp": 4.5
+      }
+    ],
+    "head_tilt_beats": [],
+    "head_settle_beats": []
+  },
+  "sheet_crop": [
+    250,
+    170,
+    774,
+    720
+  ]
+}
