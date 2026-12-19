@@ -8,9 +8,12 @@ https://creativecommons.org/licenses/by/4.0/
 - `README.md`
 - `PROCESS.md`
 - `CONTRIBUTING.md`
+- `SECURITY.md`
+- `scripts/README.md`
 - `templates/*` (all files in the `templates/` folder)
+- `.github/ISSUE_TEMPLATE/*`
 
-The code in `scripts/` is licensed separately under the Apache License, Version 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+The code in `scripts/` and `tests/` is licensed separately under the Apache License, Version 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
 ## What CC BY 4.0 lets you do
 

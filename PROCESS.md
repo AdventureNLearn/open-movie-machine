@@ -50,7 +50,7 @@ Do it in this order instead:
 2. **Record and lock every dialogue line as its own WAV** before any talking shot is made. Keep one file per line, named by line ID.
 3. **Measure each line**: duration, and where the syllables and pauses fall.
 4. **Place each line on the timeline** at its exact start frame from the shot list. In shots with several speakers, place each line on that speaker's own cut.
-5. **Make the talking shots from the locked audio.** Drive mouth movement from the locked WAV, frame by frame. Keep the upper lip still and move only the lower jaw. Close the mouth on silence. Keep the look consistent with your style contract (no unwanted teeth or grins if your style forbids them).
+5. **Make the talking shots from the locked audio.** Drive mouth movement from the locked WAV, frame by frame. Keep the upper lip still and move only the lower jaw. Close the mouth on silence. Keep the look consistent with your style contract (no unwanted teeth or grins if your style forbids them). For 60 fps cel-rig plates, `scripts/rhubarb_cel_rig.py` can render from locked audio, Rhubarb mouth cues, and a character config (see [templates/CHARACTER-RIG-CONFIG.example.json](templates/CHARACTER-RIG-CONFIG.example.json)).
 6. **Skip lip sync where it does not apply:** wide shots, backs of heads, helmets, small figures, voice-over narration, off-screen comms, and characters with no mouth.
 7. **Run a small pilot first.** Lip sync a handful of talking shots, have the Producer watch them, then do the rest.
 8. **Check sync** shot by shot: the mouth opens on the first sound and closes when the line ends.
@@ -87,6 +87,7 @@ Do it in this order instead:
 - Check: exact frame count and runtime, constant frame rate, 0 decode errors (`ffmpeg -v error -i <file> -f null -`), 0 unplanned dialogue overlaps, and sync between picture and dialogue.
 - Make a smaller copy for phones if needed (`--phone-copy`), and run the same checks on it.
 - `scripts/build_episode.py` writes a build report with these checks and the output SHA-256.
+- For 60 fps plate workflows, optionally run `scripts/platecheck.py` against a `CUTS.csv` (see [templates/CUTS-TEMPLATE.csv](templates/CUTS-TEMPLATE.csv)) and `scripts/mixcheck.py` against the master mix and a `RIG.csv` (see [templates/RIG-TEMPLATE.csv](templates/RIG-TEMPLATE.csv)).
 - Write checksums (`SHA-256`) and a short notes file for every deliverable.
 
 ## Step 8: Final approval and release

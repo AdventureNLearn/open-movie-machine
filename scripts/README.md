@@ -1,6 +1,6 @@
 # Scripts
 
-Episode assembly scripts (Python 3.9+ standard library only + FFmpeg) and local CPU 60 fps cel-rig lip-sync scripts (Python 3.9+ with `numpy`, `opencv-python`, `Pillow`, FFmpeg, and optionally Rhubarb Lip Sync CLI). Plate and mix QC scripts (`platecheck.py`, `mixcheck.py`) use Python 3.10+ and FFmpeg; `platecheck.py boundary` also uses `Pillow`.
+Episode assembly scripts (Python 3.9+ standard library only + FFmpeg) and local CPU 60 fps cel-rig lip-sync scripts (Python 3.9+ with `numpy`, `opencv-python`, `Pillow`, FFmpeg, and optionally Rhubarb Lip Sync CLI). Plate and mix QC scripts (`platecheck.py`, `mixcheck.py`) use Python 3.10+ and FFmpeg; `platecheck.py boundary` also uses `Pillow`. Every script invokes external tools as argument lists with a minimal environment (`PATH`, `HOME`, `TMPDIR`, `LANG`) and never uses `shell=True`.
 
 | Script | Purpose |
 |---|---|
@@ -8,8 +8,8 @@ Episode assembly scripts (Python 3.9+ standard library only + FFmpeg) and local 
 | `make_smoke_test.py` | Creates a tiny 2-shot demo project in a temp folder, builds it, and checks the output |
 | `rhubarb_cel_rig.py` | Local CPU 60 fps cel-rig lip-sync renderer from an aligned 5-plate cel bank, audio WAV, Rhubarb cues, and character config JSON |
 | `make_lip_sync_smoke_test.py` | Generates a synthetic 5-plate cel bank, WAV, and cues in a temp folder, runs `rhubarb_cel_rig.py`, and verifies the 60 fps MP4 |
-| `platecheck.py` | Checks finished 60 fps plates against a `CUTS.csv` cut manifest (size, frame rate, time base, pixel format, frame count, audio streams) and builds cut-boundary contact sheets |
-| `mixcheck.py` | Checks master audio (sample rate, channels, duration, loudness, true peak), dialogue-stem placement drift, and lip-sync performance traces against `RIG.csv` |
+| `platecheck.py` | Checks finished 60 fps plates against a `CUTS.csv` cut manifest (see `templates/CUTS-TEMPLATE.csv`) and builds cut-boundary contact sheets |
+| `mixcheck.py` | Checks master audio (sample rate, channels, duration, loudness, true peak), dialogue-stem placement drift, and lip-sync performance traces against `RIG.csv` (see `templates/RIG-TEMPLATE.csv`) |
 
 ## Smoke test
 
@@ -156,7 +156,7 @@ The optional `mouth.jaw_mode` config key selects how mouth shapes are drawn. The
 
 ## platecheck.py (plate QC)
 
-Checks finished plates against a `CUTS.csv` cut manifest. Required columns: `cut`, `in_frame`, `out_frame`, `frames`, `fps`. Needs `ffprobe`/`ffmpeg` on PATH; `boundary` also needs `Pillow`. Python standard library otherwise.
+Checks finished plates against a `CUTS.csv` cut manifest (see `templates/CUTS-TEMPLATE.csv`). Required columns: `cut`, `in_frame`, `out_frame`, `frames`, `fps`. Needs `ffprobe`/`ffmpeg` on PATH; `boundary` also needs `Pillow`. Python 3.10+ standard library otherwise.
 
 ```bash
 python3 scripts/platecheck.py validate \
@@ -174,7 +174,7 @@ python3 scripts/platecheck.py boundary \
 
 ## mixcheck.py (audio and lip-sync QC)
 
-Checks the master mix and lip-sync traces. Needs Python 3.10+ standard library and `ffmpeg`/`ffprobe` on PATH.
+Checks the master mix and lip-sync traces. Needs Python 3.10+ standard library and `ffmpeg`/`ffprobe` on PATH. Copy `templates/CUTS-TEMPLATE.csv` and `templates/RIG-TEMPLATE.csv` into your episode folder to start the manifests.
 
 ```bash
 python3 scripts/mixcheck.py audio \
