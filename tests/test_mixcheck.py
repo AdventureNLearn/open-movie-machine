@@ -110,6 +110,20 @@ class ManifestTests(unittest.TestCase):
                 mixcheck.load_rig(bad)
             self.assertIn("missing required column(s): dry_take", str(cm.exception))
 
+    def test_repo_rig_and_cuts_templates_load(self):
+        root = HERE.parent / "templates"
+        cuts = mixcheck.load_cuts(root / "CUTS-TEMPLATE.csv")
+        self.assertGreaterEqual(len(cuts), 1)
+        rows = mixcheck.load_rig(root / "RIG-TEMPLATE.csv")
+        self.assertGreaterEqual(len(rows), 1)
+
+    def test_safe_env_is_minimal(self):
+        env = mixcheck.safe_env()
+        self.assertTrue(set(env).issubset(mixcheck.SAFE_ENV_KEYS))
+        self.assertIn("PATH", env)
+        with self.assertRaises(TypeError):
+            mixcheck._run("ffprobe")  # type: ignore[arg-type]
+
 
 @unittest.skipUnless(HAVE_FF, "ffmpeg/ffprobe not found on PATH; skipping media tests")
 class AudioTests(unittest.TestCase):

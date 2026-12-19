@@ -6,11 +6,12 @@ Licensing
 ---------
 This project uses two licenses:
 
-- Code: the files in scripts/ are licensed under the Apache License,
-  Version 2.0. See the LICENSE file.
+- Code: the files in scripts/ and tests/ are licensed under the Apache
+  License, Version 2.0. See the LICENSE file.
 
 - Documentation and templates: README.md, PROCESS.md, CONTRIBUTING.md,
-  and the files in templates/ are licensed under the Creative Commons
+  SECURITY.md, scripts/README.md, the files in templates/, and the files
+  in .github/ISSUE_TEMPLATE/ are licensed under the Creative Commons
   Attribution 4.0 International License (CC BY 4.0). See LICENSE-DOCS.md
   and https://creativecommons.org/licenses/by/4.0/
 
@@ -28,7 +29,9 @@ tool separately, and each tool stays under its own license:
 
 - Rhubarb Lip Sync by Daniel S. Wolf
   https://github.com/DanielSWolf/rhubarb-lip-sync
-  MIT License
+  MIT License (Rhubarb itself). Not bundled here. PocketSphinx is only
+  involved if you install Rhubarb yourself and run it with
+  --recognizer pocketSphinx.
 
 - FFmpeg
   https://ffmpeg.org/
@@ -40,9 +43,9 @@ tool separately, and each tool stays under its own license:
   https://numpy.org/
   BSD-3-Clause
 
-- OpenCV
+- OpenCV (used via the opencv-python package)
   https://opencv.org/
-  Apache-2.0
+  OpenCV: Apache-2.0. opencv-python packaging: MIT.
 
 - Pillow
   https://python-pillow.org/

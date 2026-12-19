@@ -116,6 +116,18 @@ class CutsCsvTests(unittest.TestCase):
                 platecheck.load_cuts(p)
             self.assertIn("missing required column(s): frames", str(cm.exception))
 
+    def test_repo_cuts_template_loads(self):
+        p = HERE.parent / "templates" / "CUTS-TEMPLATE.csv"
+        cuts = platecheck.load_cuts(p)
+        self.assertGreaterEqual(len(cuts), 1)
+
+    def test_safe_env_is_minimal(self):
+        env = platecheck.safe_env()
+        self.assertTrue(set(env).issubset(platecheck.SAFE_ENV_KEYS))
+        self.assertIn("PATH", env)
+        with self.assertRaises(TypeError):
+            platecheck._run("ffprobe")  # type: ignore[arg-type]
+
     def test_slice_expected_total(self):
         counts = [120, 90, 120, 180, 90, 135, 105, 105, 165, 90]
         with tempfile.TemporaryDirectory() as d:

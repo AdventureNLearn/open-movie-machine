@@ -10,19 +10,49 @@ my-episode/
 *.mp3
 *.m4a
 *.flac
+*.png
+*.jpg
+*.jpeg
+*.webp
+platecheck-out/
+mixcheck-out/
+*_raw-performance.json
+*-performance.json
+*-report.md
+*.log
 
-# Secrets
+# Secrets and credentials
 .env
 .env.*
+.envrc
 *.key
 *.pem
+*.p12
+*.pfx
+*.secret
+credentials.json
+secrets.json
+id_rsa
+id_ed25519
+id_ecdsa
 
 # Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+venv/
+env/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 
-# OS
+# OS and editor junk
 .DS_Store
 Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~

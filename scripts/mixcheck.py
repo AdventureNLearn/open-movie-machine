@@ -12,6 +12,8 @@ Subcommands:
            missing lead offset, stuck mouth, and stepped 30fps-in-60fps pairs.
 
 Requires Python 3.10+ stdlib and external ffmpeg/ffprobe on PATH.
+Every external command is an argument list (never shell=True) with a minimal
+environment containing only PATH, HOME, TMPDIR and LANG. No network access.
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ import csv
 import json
 import math
 import operator
+import os
 import re
 import shutil
 import subprocess
@@ -28,6 +31,8 @@ import sys
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
+
+SAFE_ENV_KEYS = ("PATH", "HOME", "TMPDIR", "LANG")
 
 CUTS_REQUIRED_COLUMNS = ["cut", "in_frame", "out_frame", "frames", "fps"]
 RIG_REQUIRED_COLUMNS = [
@@ -154,8 +159,19 @@ def require_tools(*names: str) -> None:
         raise SystemExit(f"error: required tool(s) not found on PATH: {', '.join(missing)}")
 
 
+def safe_env() -> dict[str, str]:
+    """Minimal environment for child processes: only PATH, HOME, TMPDIR and LANG."""
+    env = {k: os.environ[k] for k in SAFE_ENV_KEYS if k in os.environ}
+    env.setdefault("PATH", os.defpath)
+    return env
+
+
 def _run(cmd: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, check=False)
+    if not isinstance(cmd, list):
+        raise TypeError("commands must be argument lists")
+    return subprocess.run(
+        cmd, capture_output=True, check=False, env=safe_env(), shell=False
+    )
 
 
 def probe_audio(path: Path) -> dict:

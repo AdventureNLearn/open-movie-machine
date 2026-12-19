@@ -2,13 +2,13 @@
 
 A blank, ready-to-use template for making your own animated series with the Movie Machine process. Clone it, fill in the templates, and build your episode with the included assembly script.
 
-It was developed while making the animated series *THE FROG CREW*. That series stays in its own private production repo; this repo is a clean, blank starting point for anyone. The only *THE FROG CREW* item here is an optional community form for guest character requests (see the bottom of this page).
+It was developed while making the animated series *THE FROG CREW*. That series stays in its own private production repo; this repo is a clean, blank starting point for anyone. The public *THE FROG CREW* material here is limited to a short series description and an optional community form for guest character requests (see the bottom of this page).
 
 ## Risks / Read First
 
 Please read this before you clone, run, or post anything.
 
-- **Security boundary.** This repo holds templates, a process playbook and local assembly scripts only. It holds no private production files, no API keys and no secrets. Keep your own keys and tokens out of the repo, out of Issues, and out of committed files. `.gitignore` ignores `.env`.
+- **Security boundary.** This repo holds templates, a process playbook and local assembly scripts only. It holds no private production files, no API keys and no secrets. Keep your own keys and tokens out of the repo, out of Issues, and out of committed files. `.gitignore` ignores `.env`, credential files, local render and QC output, and OS/editor junk.
 - **Local execution.** Assembly runs **FFmpeg and Python on your own machine**. Read a script before you run it. The scripts here pass commands as argument lists, never use `shell=True`, and give child processes a minimal environment with only `PATH`, `HOME`, `TMPDIR` and `LANG`. They make no network calls.
 - **No automated bots.** Nothing in this repo runs automatically on Issues, pull requests or pushes. There are no GitHub Actions workflows. Community requests are read by hand by [@AdventureNLearn](https://github.com/AdventureNLearn).
 - **Public Issues.** Anything posted in an Issue is public, and it stays public. GitHub keeps Issue history, and copies can be cached or stored elsewhere by others. Assume anything you type can be seen by anyone, forever.
@@ -26,6 +26,8 @@ Please read this before you clone, run, or post anything.
 | [templates/SOUND-STYLE-TEMPLATE.md](templates/SOUND-STYLE-TEMPLATE.md) | Blank sound palette |
 | [templates/STYLE-CONTRACT-TEMPLATE.md](templates/STYLE-CONTRACT-TEMPLATE.md) | Blank visual style contract |
 | [templates/CHARACTER-RIG-CONFIG.example.json](templates/CHARACTER-RIG-CONFIG.example.json) | Example character geometry & landmark config for 60 fps cel-rig lip sync |
+| [templates/CUTS-TEMPLATE.csv](templates/CUTS-TEMPLATE.csv) | Blank 60 fps cut manifest for `platecheck.py` and `mixcheck.py audio` |
+| [templates/RIG-TEMPLATE.csv](templates/RIG-TEMPLATE.csv) | Blank dialogue/rig manifest for `mixcheck.py align` and `rigsync` |
 | [scripts/build_episode.py](scripts/build_episode.py) | Deterministic FFmpeg assembly and loudness QA |
 | [scripts/make_smoke_test.py](scripts/make_smoke_test.py) | Builds a tiny 2-shot demo project and checks the result |
 | [scripts/rhubarb_cel_rig.py](scripts/rhubarb_cel_rig.py) | Local CPU 60 fps Rhubarb cel-rig lip-sync renderer |
@@ -40,7 +42,7 @@ Please read this before you clone, run, or post anything.
 
 ## Quickstart
 
-Requirements: Python 3.9 or newer, and FFmpeg (`ffmpeg` and `ffprobe` on PATH). Episode assembly (`build_episode.py`, `make_smoke_test.py`) uses the Python standard library only. The optional 60 fps cel-rig lip-sync script (`rhubarb_cel_rig.py`) additionally uses `numpy`, `opencv-python`, `Pillow`, and optionally the Rhubarb Lip Sync CLI. Install the lip-sync dependencies with:
+Requirements: Python 3.9 or newer, and FFmpeg (`ffmpeg` and `ffprobe` on PATH). Episode assembly (`build_episode.py`, `make_smoke_test.py`) uses the Python standard library only. Plate and mix QC (`platecheck.py`, `mixcheck.py`) need **Python 3.10+**. The optional 60 fps cel-rig lip-sync script (`rhubarb_cel_rig.py`) additionally uses `numpy`, `opencv-python`, `Pillow`, and optionally the Rhubarb Lip Sync CLI. Install the lip-sync dependencies with:
 
 ```bash
 python3 -m pip install numpy opencv-python Pillow
@@ -117,21 +119,21 @@ Submitted character concepts stay credited to their creators. By submitting, you
 
 ## Built With / Third-Party Tool Credits
 
-The scripts in this repository call these third-party tools. Open Movie Machine does not bundle or redistribute any of them. You install each one separately, and each stays under its own license.
+Open Movie Machine is @AdventureNLearn's production process and local assembly/QC toolkit. It is built on existing open tools. It does not invent, bundle, or replace them. You install each tool separately, and each stays under its own license.
 
 | Tool | Used for | License |
 |---|---|---|
-| [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) by Daniel S. Wolf | Optional: mouth cues for the cel-rig lip-sync script | MIT License |
+| [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) by Daniel S. Wolf | Optional: mouth cues for the cel-rig lip-sync script | MIT License (Rhubarb itself). Not bundled here. If you omit `--cues` and run Rhubarb with `--recognizer pocketSphinx`, Rhubarb may use its own optional PocketSphinx recognizer; that is Rhubarb's dependency, not this repo's. |
 | [FFmpeg](https://ffmpeg.org/) | Assembly, encoding and loudness checks (`ffmpeg` and `ffprobe`) | GNU Lesser General Public License (LGPL) version 2.1 or later. A build that includes FFmpeg's optional GPL-covered parts is under the GNU General Public License (GPL) version 2 or later. |
 | [NumPy](https://numpy.org/) | Cel-rig lip-sync script | BSD-3-Clause |
-| [OpenCV](https://opencv.org/) | Cel-rig lip-sync script (`opencv-python`) | Apache-2.0 |
-| [Pillow](https://python-pillow.org/) | Cel-rig lip-sync script | MIT-CMU |
+| [OpenCV](https://opencv.org/) (`opencv-python`) | Cel-rig lip-sync script | OpenCV is Apache-2.0. The `opencv-python` packaging/scripts are MIT. Official wheels may also ship other binaries (for example FFmpeg under LGPL). |
+| [Pillow](https://python-pillow.org/) | Cel-rig lip-sync script and `platecheck.py boundary` contact sheets | MIT-CMU |
 
 ## License
 
 This repository uses two licenses:
 
-- **Code (Apache License 2.0):** everything in [`scripts/`](scripts/) is licensed under the Apache License, Version 2.0. The full text is in [`LICENSE`](LICENSE), and the [`NOTICE`](NOTICE) file records the copyright and the license split.
-- **Docs and templates (CC BY 4.0):** [`README.md`](README.md), [`PROCESS.md`](PROCESS.md), [`CONTRIBUTING.md`](CONTRIBUTING.md) and everything in [`templates/`](templates/) are licensed under the Creative Commons Attribution 4.0 International License. See [`LICENSE-DOCS.md`](LICENSE-DOCS.md) for the attribution notice and a copy-paste attribution line.
+- **Code (Apache License 2.0):** everything in [`scripts/`](scripts/) and [`tests/`](tests/) is licensed under the Apache License, Version 2.0. The full text is in [`LICENSE`](LICENSE), and the [`NOTICE`](NOTICE) file records the copyright and the license split.
+- **Docs and templates (CC BY 4.0):** [`README.md`](README.md), [`PROCESS.md`](PROCESS.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`scripts/README.md`](scripts/README.md), everything in [`templates/`](templates/), and [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) are licensed under the Creative Commons Attribution 4.0 International License. See [`LICENSE-DOCS.md`](LICENSE-DOCS.md) for the attribution notice and a copy-paste attribution line.
 
 Optional credit: if you make a film with this template and want to credit it, you can add "Built with Open Movie Machine by @AdventureNLearn" to your credits.

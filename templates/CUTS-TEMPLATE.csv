@@ -1,0 +1,3 @@
+cut,source,in_tc,out_tc,in_frame,out_frame,frames,fps,pipeline,camera,blocking,sheets,dialogue
+CUT-01,[source plate or take],[00:00:00:00],[00:00:02:00],0,120,120,60,[pipeline],[camera],[blocking],-,[line ID or none]
+CUT-02,[source plate or take],[00:00:02:00],[00:00:04:00],120,240,120,60,[pipeline],[camera],[blocking],-,[line ID or none]
