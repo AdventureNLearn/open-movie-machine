@@ -1,6 +1,6 @@
 # Scripts
 
-Episode assembly scripts (Python 3.9+ standard library only + FFmpeg) and local CPU 60 fps cel-rig lip-sync scripts (Python 3.9+ with `numpy`, `opencv-python`, `Pillow`, FFmpeg, and optionally Rhubarb Lip Sync CLI).
+Episode assembly scripts (Python 3.9+ standard library only + FFmpeg) and local CPU 60 fps cel-rig lip-sync scripts (Python 3.9+ with `numpy`, `opencv-python`, `Pillow`, FFmpeg, and optionally Rhubarb Lip Sync CLI). Plate and mix QC scripts (`platecheck.py`, `mixcheck.py`) use Python 3.10+ and FFmpeg; `platecheck.py boundary` also uses `Pillow`.
 
 | Script | Purpose |
 |---|---|
@@ -8,6 +8,8 @@ Episode assembly scripts (Python 3.9+ standard library only + FFmpeg) and local 
 | `make_smoke_test.py` | Creates a tiny 2-shot demo project in a temp folder, builds it, and checks the output |
 | `rhubarb_cel_rig.py` | Local CPU 60 fps cel-rig lip-sync renderer from an aligned 5-plate cel bank, audio WAV, Rhubarb cues, and character config JSON |
 | `make_lip_sync_smoke_test.py` | Generates a synthetic 5-plate cel bank, WAV, and cues in a temp folder, runs `rhubarb_cel_rig.py`, and verifies the 60 fps MP4 |
+| `platecheck.py` | Checks finished 60 fps plates against a `CUTS.csv` cut manifest (size, frame rate, time base, pixel format, frame count, audio streams) and builds cut-boundary contact sheets |
+| `mixcheck.py` | Checks master audio (sample rate, channels, duration, loudness, true peak), dialogue-stem placement drift, and lip-sync performance traces against `RIG.csv` |
 
 ## Smoke test
 
@@ -121,3 +123,83 @@ python3 scripts/rhubarb_cel_rig.py \
 By default the renderer refuses (exit 2) to replace an existing `--out` file; pass `--overwrite` (or `-f`) to replace it. Input errors (bad cues JSON, non-WAV audio, `--fps` <= 0, missing config keys) exit 2 with a clear `ERROR:` message and no traceback, including under `--dry-run`.
 
 If `--cues` is omitted, pass `--rhubarb-bin /path/to/rhubarb` (or ensure `rhubarb` is on `PATH`) and optionally `--dialog transcript.txt` and `--recognizer phonetic|pocketSphinx`. Every external command (`ffmpeg`, `ffprobe`, optional `rhubarb`) is invoked as an explicit argument list with `shell=False` and a minimal environment (`PATH`, `HOME`, `TMPDIR`, `LANG`), with no network calls.
+
+
+### Audio input formats
+
+`--audio` is read by a built-in RIFF/WAVE reader (Python standard library + `numpy`). It accepts PCM WAV at 8, 16, 24 and 32 bits, IEEE float WAV at 32 and 64 bits, and `WAVE_FORMAT_EXTENSIBLE` wrappers of those formats, including files with extra `JUNK`, `LIST`, `bext` or `iXML` chunks. 16-bit PCM files decode exactly as the previous reader did. Unsupported or unreadable files exit 2 with an `ERROR:` message.
+
+### Plate length, line offset and raw performance trace
+
+| Option | Meaning |
+|---|---|
+| `--plate-frames N` | Render exactly `N` frames instead of the audio duration, padding with closed-mouth silence |
+| `--line-offset-frames N` | Start the dialogue WAV `N` frames into the plate (default 0); frames before the offset keep the mouth closed |
+| `--no-audio` | Write a video-only plate (no audio stream) |
+| `--raw-performance-out PATH` | Also save the per-frame performance trace (same JSON array as the performance log) to `PATH`, for example `output/CUT-01_raw-performance.json`, so `mixcheck.py rigsync` can check it. Written even with `--no-performance-json`. Without this option, output is unchanged |
+
+```bash
+python3 scripts/rhubarb_cel_rig.py \
+  --image character/base_closed.png \
+  --cels character/cels \
+  --audio dialogue/line-001.wav \
+  --cues dialogue/line-001-cues.json \
+  --config character/rig-config.json \
+  --out output/CUT-01.mp4 \
+  --plate-frames 120 --line-offset-frames 15 --no-audio \
+  --raw-performance-out output/perf/CUT-01_raw-performance.json
+```
+
+### Mouth modes (character config)
+
+The optional `mouth.jaw_mode` config key selects how mouth shapes are drawn. The default, `legacy`, keeps the original jaw-guided morph. `discrete_cel_34` picks one painted cel per frame from the Rhubarb cue and audio envelope, with no cross-fade between cels; it can also use an optional `cel_files.E` plate. `clean_cel_34` and `hybrid_34` are optical-flow based 3/4-profile modes. Other optional tuning keys (for example `mouth.lock_upper_lip`, `mouth.open_scale`, `mouth.hold_on_n`, `performance.blink_hold_s`) default to the original behavior when omitted.
+
+## platecheck.py (plate QC)
+
+Checks finished plates against a `CUTS.csv` cut manifest. Required columns: `cut`, `in_frame`, `out_frame`, `frames`, `fps`. Needs `ffprobe`/`ffmpeg` on PATH; `boundary` also needs `Pillow`. Python standard library otherwise.
+
+```bash
+python3 scripts/platecheck.py validate \
+  --cuts my-episode/CUTS.csv --plates my-episode/plates \
+  [--pattern "{cut}.mp4"] [--out platecheck-out] [--silent all] \
+  [--width 3840] [--height 2160] [--fps 60/1] [--time-base 1/60000] [--pix-fmt yuv420p]
+
+python3 scripts/platecheck.py boundary \
+  --cuts my-episode/CUTS.csv --plates my-episode/plates \
+  --pair CUT-01:CUT-02 [--tail 6] [--head 6] [--out boundary.png]
+```
+
+- `validate` checks each plate's size, constant frame rate, time base, pixel format, decoded frame count against `CUTS.csv`, and audio streams (`--silent` lists cuts that must have no audio). It writes `SHA256SUMS.txt` and `report.json` to the output folder and exits non-zero if any plate fails.
+- `boundary` builds a labeled contact sheet of the last frames of one cut and the first frames of the next, for checking cut continuity.
+
+## mixcheck.py (audio and lip-sync QC)
+
+Checks the master mix and lip-sync traces. Needs Python 3.10+ standard library and `ffmpeg`/`ffprobe` on PATH.
+
+```bash
+python3 scripts/mixcheck.py audio \
+  --cuts my-episode/CUTS.csv --master my-episode/output/master.mov \
+  [--target-lufs -14.0] [--lufs-tol 1.5] [--max-peak -1.0]
+
+python3 scripts/mixcheck.py align \
+  --rig my-episode/RIG.csv --master my-episode/output/master.mov \
+  --stems-dir my-episode/audio/dialogue
+
+python3 scripts/mixcheck.py rigsync \
+  --rig my-episode/RIG.csv --perf-dir output/perf
+```
+
+- `audio` checks sample rate (default 48000), channels (default 2), duration against `CUTS.csv`, integrated loudness (default -14.0 LUFS +/- 1.5) and true peak (default at or below -1.0 dBTP).
+- `align` measures where each dry dialogue take (`dry_take` in `RIG.csv`) sits inside the master mix, using normalized cross-correlation, and reports drift in frames.
+- `rigsync` checks each `<cut>_raw-performance.json` trace (written by `rhubarb_cel_rig.py --raw-performance-out`) against `RIG.csv`: trace length, lead-in offset, stuck or never-opening mouth, and stepped frame pairs. `RIG.csv` needs the columns `cut`, `line`, `dry_take`, `plate_start`, `line_start`, `line_offset_in_plate`, `frames`.
+
+Each subcommand writes a JSON report to its output folder (default `mixcheck-out`) and exits non-zero on failure.
+
+## Tests
+
+```bash
+python3 -m pip install pytest numpy opencv-python Pillow
+python3 -m pytest -q tests
+```
+
+`tests/` covers `platecheck.py`, `mixcheck.py`, the `--raw-performance-out` trace, and the WAV reader. Media fixtures are generated in temporary folders at test time; tests that need `ffmpeg`/`ffprobe` or `Pillow` are skipped if those are missing.

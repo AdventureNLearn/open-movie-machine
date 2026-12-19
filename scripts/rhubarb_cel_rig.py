@@ -40,7 +40,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import wave
 from pathlib import Path
 from typing import Any
 
@@ -101,23 +100,137 @@ def bump(t: float, t0: float, t1: float, attack: float = 0.12, release: float = 
     return float(smoothstep((t - t0) / max(attack, 1e-4)) * (1.0 - smoothstep((t - t1) / max(release, 1e-4))))
 
 
+# RIFF/WAVE format tags and WAVE_FORMAT_EXTENSIBLE sub-format GUIDs.
+_WAVE_FORMAT_PCM = 0x0001
+_WAVE_FORMAT_IEEE_FLOAT = 0x0003
+_WAVE_FORMAT_EXTENSIBLE = 0xFFFE
+_KSDATAFORMAT_SUBTYPE_PCM = bytes.fromhex("0100000000001000800000aa00389b71")
+_KSDATAFORMAT_SUBTYPE_IEEE_FLOAT = bytes.fromhex("0300000000001000800000aa00389b71")
+
+
+class WavFormatError(ValueError):
+    """Raised when a WAV file cannot be parsed or uses an unsupported sample format."""
+
+
+def _read_wav_chunks(path: str) -> tuple[bytes, bytes]:
+    """Return (fmt chunk body, data chunk body), skipping any other chunks
+    (JUNK, LIST, bext, iXML, fact, ...) and honouring RIFF pad bytes."""
+    with open(path, "rb") as fh:
+        blob = fh.read()
+    if len(blob) < 12 or blob[0:4] not in (b"RIFF", b"RF64") or blob[8:12] != b"WAVE":
+        raise WavFormatError("file does not start with RIFF/WAVE id")
+    fmt: bytes | None = None
+    data: bytes | None = None
+    ds64_data_size: int | None = None
+    pos = 12
+    while pos + 8 <= len(blob):
+        cid = blob[pos:pos + 4]
+        size = int.from_bytes(blob[pos + 4:pos + 8], "little")
+        body = pos + 8
+        if cid == b"ds64" and body + 16 <= len(blob):
+            ds64_data_size = int.from_bytes(blob[body + 8:body + 16], "little")
+        if cid == b"data" and size == 0xFFFFFFFF and ds64_data_size is not None:
+            size = ds64_data_size
+        end = body + size
+        if end > len(blob):
+            if cid == b"data":
+                end = len(blob)  # tolerate a truncated final data chunk
+            else:
+                raise WavFormatError(f"truncated {cid!r} chunk")
+        if cid == b"fmt " and fmt is None:
+            fmt = blob[body:end]
+        elif cid == b"data" and data is None:
+            data = blob[body:end]
+        if fmt is not None and data is not None:
+            break
+        pos = body + size + (size & 1)
+    if fmt is None:
+        raise WavFormatError("fmt chunk is missing")
+    if data is None:
+        raise WavFormatError("data chunk is missing")
+    return fmt, data
+
+
+def _parse_wav_fmt(fmt: bytes) -> tuple[int, int, int, int, int]:
+    """Return (format tag, channels, sample rate, block align, bits per sample).
+    For WAVE_FORMAT_EXTENSIBLE the tag is resolved from the SubFormat GUID."""
+    if len(fmt) < 16:
+        raise WavFormatError("fmt chunk is too short")
+    tag = int.from_bytes(fmt[0:2], "little")
+    channels = int.from_bytes(fmt[2:4], "little")
+    sr = int.from_bytes(fmt[4:8], "little")
+    block_align = int.from_bytes(fmt[12:14], "little")
+    bits = int.from_bytes(fmt[14:16], "little")
+    if tag == _WAVE_FORMAT_EXTENSIBLE:
+        if len(fmt) < 40:
+            raise WavFormatError("WAVE_FORMAT_EXTENSIBLE fmt chunk is too short")
+        sub = fmt[24:40]
+        if sub == _KSDATAFORMAT_SUBTYPE_PCM:
+            tag = _WAVE_FORMAT_PCM
+        elif sub == _KSDATAFORMAT_SUBTYPE_IEEE_FLOAT:
+            tag = _WAVE_FORMAT_IEEE_FLOAT
+        else:
+            raise WavFormatError("unsupported WAVE_FORMAT_EXTENSIBLE sub-format")
+    return tag, channels, sr, block_align, bits
+
+
+def _decode_wav_samples(raw: bytes, tag: int, bits: int) -> np.ndarray:
+    """Decode interleaved PCM/float samples to float32 in roughly [-1, 1].
+    8/16/32-bit PCM use exactly the scaling the previous wave-module reader used."""
+    if tag == _WAVE_FORMAT_PCM:
+        if bits == 8:
+            return (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+        if bits == 16:
+            return np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+        if bits == 24:
+            b = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 3).astype(np.int32)
+            v = b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)
+            v = np.where(v >= 0x800000, v - 0x1000000, v)
+            return v.astype(np.float32) / 8388608.0
+        if bits == 32:
+            return np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
+        raise WavFormatError(f"Unsupported WAV sample width: {bits} bits")
+    if tag == _WAVE_FORMAT_IEEE_FLOAT:
+        if bits == 32:
+            return np.frombuffer(raw, dtype="<f4").astype(np.float32)
+        if bits == 64:
+            return np.frombuffer(raw, dtype="<f8").astype(np.float32)
+        raise WavFormatError(f"Unsupported IEEE float WAV sample width: {bits} bits")
+    raise WavFormatError(f"unknown format: {tag}")
+
+
+def read_wav_info(path: str) -> tuple[int, int, int, int]:
+    """Return (channels, sample rate, frames, bits per sample) for a WAV file.
+
+    Accepts WAVE_FORMAT_PCM (8/16/24/32-bit), WAVE_FORMAT_IEEE_FLOAT (32/64-bit)
+    and WAVE_FORMAT_EXTENSIBLE wrappers of either. The previous stdlib wave reader
+    could not decode 24-bit samples, and on Python <= 3.11 it rejected the
+    extensible format tag outright.
+    """
+    fmt, data = _read_wav_chunks(path)
+    tag, channels, sr, block_align, bits = _parse_wav_fmt(fmt)
+    if channels < 1 or sr < 1 or bits < 1:
+        raise WavFormatError("invalid channel count, sample rate, or sample width")
+    frame_bytes = block_align if block_align > 0 else channels * ((bits + 7) // 8)
+    _decode_wav_samples(b"", tag, bits)  # validate the sample format early
+    return channels, sr, len(data) // frame_bytes, bits
+
+
 def read_wav_mono(path: str) -> tuple[np.ndarray, int]:
-    with wave.open(path, "rb") as w:
-        sr = w.getframerate()
-        n = w.getnframes()
-        ch = w.getnchannels()
-        sw = w.getsampwidth()
-        raw = w.readframes(n)
-    if sw == 2:
-        a = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-    elif sw == 4:
-        a = np.frombuffer(raw, dtype=np.int32).astype(np.float32) / 2147483648.0
-    elif sw == 1:
-        a = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
-    else:
-        raise ValueError(f"Unsupported WAV sample width: {sw} bytes")
+    fmt, data = _read_wav_chunks(path)
+    tag, ch, sr, block_align, bits = _parse_wav_fmt(fmt)
+    if ch < 1 or sr < 1 or bits < 1:
+        raise WavFormatError("invalid channel count, sample rate, or sample width")
+    sample_bytes = (bits + 7) // 8
+    frame_bytes = block_align if block_align >= ch * sample_bytes else ch * sample_bytes
+    frames = len(data) // frame_bytes
+    raw = data[: frames * frame_bytes]
+    if frame_bytes != ch * sample_bytes:
+        # Drop per-frame padding bytes, if any.
+        raw = np.frombuffer(raw, dtype=np.uint8).reshape(frames, frame_bytes)[:, : ch * sample_bytes].tobytes()
+    a = _decode_wav_samples(raw, tag, bits)
     if ch > 1:
-        a = a.reshape(-1, ch).mean(axis=1)
+        a = a[: (len(a) // ch) * ch].reshape(-1, ch).mean(axis=1)
     return a, sr
 
 
@@ -162,16 +275,24 @@ def spring(target: np.ndarray, tau_up: float, tau_dn: float, fps: int) -> np.nda
     return np.clip(out, 0.0, 1.6)
 
 
-def blink_curve(t: float, blinks: list[float]) -> float:
-    """Fast close, slightly slower open, ~140 ms total."""
+def blink_curve(
+    t: float,
+    blinks: list[float],
+    close_s: float = 0.055,
+    hold_s: float = 0.0,
+    open_s: float = 0.085,
+) -> float:
+    """Fast close, optional full-closed hold, slightly slower open."""
     amt = 0.0
     for b in blinks:
         d = t - float(b)
-        if -0.055 <= d < 0.0:
-            u = (d + 0.055) / 0.055
+        if -close_s <= d < 0.0:
+            u = (d + close_s) / max(close_s, 1e-4)
             amt = max(amt, float(smoothstep(u)))
-        elif 0.0 <= d <= 0.085:
-            u = d / 0.085
+        elif 0.0 <= d < hold_s:
+            amt = 1.0
+        elif hold_s <= d <= hold_s + open_s:
+            u = (d - hold_s) / max(open_s, 1e-4)
             amt = max(amt, float(1.0 - smoothstep(u)))
     return amt
 
@@ -253,7 +374,7 @@ def track_min(img: np.ndarray, guess: np.ndarray, rad: int, x0: int, x1: int) ->
     return smooth1(np.interp(xs, xs[ok], out[ok]), 5.0)
 
 
-def track_ridge(img: np.ndarray, y_start: np.ndarray, y_end: int, x0: int, x1: int) -> np.ndarray:
+def track_ridge(img: np.ndarray, y_start: np.ndarray, y_end: int, x0: int, x1: int, band: float | None = None) -> np.ndarray:
     gray = cv2.cvtColor(np.clip(img, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)
     g = cv2.GaussianBlur(gray, (1, 7), 0)
     H, W = img.shape[:2]
@@ -263,6 +384,10 @@ def track_ridge(img: np.ndarray, y_start: np.ndarray, y_end: int, x0: int, x1: i
     for x in range(x0, x1):
         a = max(0, min(H - 2, int(y_start[x])))
         b = max(a + 1, min(H, int(y_end)))
+        if band is not None:
+            # Keep the search inside a band that follows y_start, so a sloped lip cannot
+            # lose argmax to brighter chin scales or collar highlights further down.
+            b = max(a + 1, min(b, a + int(band)))
         out[x] = a + int(np.argmax(g[a:b, x]))
     xs = np.arange(W)
     ok = ~np.isnan(out)
@@ -289,19 +414,28 @@ class Jaw:
         )
         rx0 = int(mcfg.get("ridge_track_x0", int(W * 0.30)))
         rx1 = int(mcfg.get("ridge_track_x1", int(W * 0.68)))
-        self.Lb = track_ridge(base, self.S + float(mcfg.get("base_ridge_offset", 4.0)), int(mcfg["base_ridge_y_end"]), rx0, rx1)
-        self.Lo = track_ridge(opened, self.S + float(mcfg.get("open_ridge_offset", 30.0)), int(mcfg["open_ridge_y_end"]), rx0, rx1)
+        self.Lb = track_ridge(base, self.S + float(mcfg.get("base_ridge_offset", 4.0)), int(mcfg["base_ridge_y_end"]), rx0, rx1, mcfg.get("base_ridge_band"))
+        self.Lo = track_ridge(opened, self.S + float(mcfg.get("open_ridge_offset", 30.0)), int(mcfg["open_ridge_y_end"]), rx0, rx1, mcfg.get("open_ridge_band"))
         self.XL = float(mcfg["corner_left_x"])
         self.XR = float(mcfg["corner_right_x"])
         u = np.clip((self.xx - self.XL) / max(self.XR - self.XL, 1e-3), 0.0, 1.0)
         self.hx = np.clip(np.sin(np.pi * u), 0.0, 1.0) ** 0.8
         self.hx[(self.xx <= self.XL) | (self.xx >= self.XR)] = 0.0
         vy = 1.0 - smoothstep((self.yy - float(mcfg["jaw_vy_y0"])) / float(mcfg["jaw_vy_span"]))
-        # Skull pin: 0 at and above seam-2, 1 at seam+1 (3 px feather on upper-lip rim)
-        self.pin = smoothstep((self.yy - (self.S[None, :] - 2.0)) / 3.0)
-        self.pin[self.yy <= self.S[None, :] - 2.0] = 0.0
-        self.fall = self.hx * vy * self.pin
-        self.xw = self.hx * smoothstep((self.yy - self.S[None, :]) / 1.5)
+        if bool(mcfg.get("lock_upper_lip", False)):
+            # Hard upper-lip lock: 0 at and above seam S, 2 px feather below S
+            self.pin = smoothstep((self.yy - self.S[None, :]) / 2.0)
+            self.pin[self.yy <= self.S[None, :]] = 0.0
+            hx_cav = smoothstep(u / 0.10) * smoothstep((1.0 - u) / 0.10)
+            hx_cav[(self.xx <= self.XL) | (self.xx >= self.XR)] = 0.0
+            self.fall = self.hx * vy * self.pin
+            self.xw = hx_cav * smoothstep((self.yy - self.S[None, :]) / 1.5)
+        else:
+            # Skull pin: 0 at and above seam-2, 1 at seam+1 (3 px feather on upper-lip rim)
+            self.pin = smoothstep((self.yy - (self.S[None, :] - 2.0)) / 3.0)
+            self.pin[self.yy <= self.S[None, :] - 2.0] = 0.0
+            self.fall = self.hx * vy * self.pin
+            self.xw = self.hx * smoothstep((self.yy - self.S[None, :]) / 1.5)
         self.last: tuple[np.ndarray, np.ndarray, np.ndarray] = (
             self.S[None, :] * np.ones_like(self.yy),
             self.Lb[None, :] * np.ones_like(self.yy),
@@ -350,6 +484,300 @@ class Jaw:
         return np.where(hard, self.B, out)
 
 
+
+
+class DISMorph:
+    """DIS optical-flow bidirectional morph with optional motion-envelope and skull pin."""
+    def __init__(
+        self,
+        I0: np.ndarray,
+        I1: np.ndarray,
+        sigma: float = 7.0,
+        pin: np.ndarray | None = None,
+        mask: np.ndarray | None = None,
+    ):
+        self.I0 = I0.astype(np.float32)
+        self.I1 = I1.astype(np.float32)
+        self.pin = pin
+        g0 = cv2.cvtColor(np.clip(self.I0, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY)
+        g1 = cv2.cvtColor(np.clip(self.I1, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY)
+        dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+        dis.setFinestScale(1)
+        f01 = dis.calc(g0, g1, None)
+        f10 = dis.calc(g1, g0, None)
+        if mask is not None:
+            f01 *= mask[..., None]
+            f10 *= mask[..., None]
+        if sigma > 0:
+            for c in range(2):
+                f01[..., c] = cv2.GaussianBlur(f01[..., c], (0, 0), sigma)
+                f10[..., c] = cv2.GaussianBlur(f10[..., c], (0, 0), sigma)
+        if pin is not None:
+            f01 *= pin[..., None]
+            f10 *= pin[..., None]
+        self.f01 = f01
+        self.f10 = f10
+        H, W = self.I0.shape[:2]
+        self.yy, self.xx = np.mgrid[0:H, 0:W].astype(np.float32)
+
+    def __call__(self, t: float) -> np.ndarray:
+        t = float(np.clip(t, 0.0, 1.0))
+        if t <= 0.001:
+            return self.I0.copy()
+        if t >= 0.999:
+            out = self.I1.copy()
+        else:
+            a = cv2.remap(
+                self.I0,
+                (self.xx - t * self.f01[..., 0]).astype(np.float32),
+                (self.yy - t * self.f01[..., 1]).astype(np.float32),
+                cv2.INTER_CUBIC,
+                borderMode=cv2.BORDER_REFLECT,
+            )
+            b = cv2.remap(
+                self.I1,
+                (self.xx - (1.0 - t) * self.f10[..., 0]).astype(np.float32),
+                (self.yy - (1.0 - t) * self.f10[..., 1]).astype(np.float32),
+                cv2.INTER_CUBIC,
+                borderMode=cv2.BORDER_REFLECT,
+            )
+            out = (1.0 - t) * a.astype(np.float32) + t * b.astype(np.float32)
+        if self.pin is not None:
+            out = np.where((self.pin <= 0.0)[..., None], self.I0, out)
+        return out
+
+
+class HybridJaw34:
+    """3/4-profile hybrid jaw: DIS optical-flow exterior (full 3D chin + far-side silhouette,
+    zero teabag bunching, stationary background/accessories untouched) + parametric inner cavity
+    reveal (zero double-lip ghost) + strict upper-lip lock at seam S."""
+    def __init__(
+        self,
+        A: np.ndarray,
+        C: np.ndarray,
+        D: np.ndarray,
+        jaw: Jaw,
+        Ld: np.ndarray,
+        pin: np.ndarray,
+        env_m: np.ndarray,
+        mcfg: dict[str, Any],
+    ):
+        self.A = A.astype(np.float32)
+        self.C = C.astype(np.float32)
+        self.D = D.astype(np.float32)
+        self.S = jaw.S
+        self.Lb = jaw.Lb
+        self.Lc = jaw.Lo
+        self.Ld = Ld
+        self.pin = pin
+        H, W = A.shape[:2]
+        self.yy, self.xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        XL = float(mcfg["corner_left_x"])
+        XR = float(mcfg["corner_right_x"])
+        u_cav = np.clip((self.xx - XL) / max(XR - XL, 1e-3), 0.0, 1.0)
+        hx_cav = smoothstep(u_cav / 0.08) * smoothstep((1.0 - u_cav) / 0.08)
+        hx_cav[(self.xx <= XL) | (self.xx >= XR)] = 0.0
+        self.xw = hx_cav * smoothstep((self.yy - self.S[None, :]) / 1.5)
+        sigma = float(mcfg.get("dis_flow_sigma", 7.0))
+        self.m_AC = DISMorph(self.A, self.C, sigma, self.pin, env_m)
+        self.m_CD = DISMorph(self.C, self.D, sigma, self.pin, env_m)
+        self.last: tuple[np.ndarray, np.ndarray, np.ndarray] = (
+            self.S[None, :] * np.ones_like(self.yy),
+            self.Lb[None, :] * np.ones_like(self.yy),
+            np.zeros_like(self.yy),
+        )
+
+    def _pair(self, morph: DISMorph, I1: np.ndarray, L0: np.ndarray, L1: np.ndarray, t: float) -> np.ndarray:
+        t = float(np.clip(t, 0.0, 1.0))
+        top = self.S[None, :]
+        bnd = L0[None, :] * (1.0 - t) + L1[None, :] * t
+        if t <= 0.001:
+            out = morph.I0.copy()
+            alpha = np.zeros_like(self.yy)
+        elif t >= 0.999:
+            out = morph.I1.copy()
+            alpha = smoothstep((self.yy - top) / 2.0) * smoothstep((bnd - self.yy) / 3.0) * self.xw
+        else:
+            a = cv2.remap(
+                morph.I0,
+                (self.xx - t * morph.f01[..., 0]).astype(np.float32),
+                (self.yy - t * morph.f01[..., 1]).astype(np.float32),
+                cv2.INTER_CUBIC,
+                borderMode=cv2.BORDER_REFLECT,
+            ).astype(np.float32)
+            b = cv2.remap(
+                morph.I1,
+                (self.xx - (1.0 - t) * morph.f10[..., 0]).astype(np.float32),
+                (self.yy - (1.0 - t) * morph.f10[..., 1]).astype(np.float32),
+                cv2.INTER_CUBIC,
+                borderMode=cv2.BORDER_REFLECT,
+            ).astype(np.float32)
+            # Flow-aligned zero-split blend: inside mouth opening (S..bnd+8), smoothly shift
+            # weight toward b=warp(I1) so closed-lip skin never ghosts and painted tongue stays crisp.
+            cav = (
+                smoothstep((self.yy - top) / 2.0)
+                * smoothstep((bnd + 8.0 - self.yy) / 10.0)
+                * self.xw
+                * smoothstep(t / 0.25)
+            )
+            wb = np.clip(t + (1.0 - t) * cav, 0.0, 1.0)[..., None]
+            out = (1.0 - wb) * a + wb * b
+            alpha = cav
+        hard = (self.pin <= 0.0)[..., None]
+        self.last = (
+            np.broadcast_to(top, out.shape[:2]).copy(),
+            np.broadcast_to(bnd, out.shape[:2]).copy(),
+            alpha.copy(),
+        )
+        return np.where(hard, self.A, out)
+
+    def __call__(self, o: float) -> np.ndarray:
+        o = float(np.clip(o, 0.0, 1.0))
+        if o <= 0.001:
+            self.last = (
+                self.S[None, :] * np.ones_like(self.yy),
+                self.Lb[None, :] * np.ones_like(self.yy),
+                np.zeros_like(self.yy),
+            )
+            return self.A.copy()
+        if o <= 0.65:
+            return self._pair(self.m_AC, self.C, self.Lb, self.Lc, o / 0.65)
+        return self._pair(self.m_CD, self.D, self.Lc, self.Ld, (o - 0.65) / 0.35)
+
+
+
+
+class CleanCelJaw:
+    """Pixel-locked 3/4 cel interpolation pinned at nose_lock_y (above cel_D's arched
+    upper lip, never slicing seam S), zero cutout masks, zero F/open crossfade ghosts,
+    and smooth S-curve transitions toward crisp painted cels (A, C, D, F)."""
+    def __init__(
+        self,
+        A: np.ndarray,
+        C: np.ndarray,
+        D: np.ndarray,
+        F: np.ndarray,
+        nose_lock_y: float,
+        sigma: float = 5.0,
+        env_dilate: int = 39,
+        collar_mask: np.ndarray | None = None,
+    ):
+        self.A = A.astype(np.float32)
+        self.C = C.astype(np.float32)
+        self.D = D.astype(np.float32)
+        self.F = F.astype(np.float32)
+        H, W = A.shape[:2]
+        yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
+        self.pin = smoothstep((yy - nose_lock_y) / 14.0)
+        self.pin[yy <= nose_lock_y] = 0.0
+        diff = np.maximum(
+            np.maximum(np.abs(self.D - self.A).max(axis=2), np.abs(self.C - self.A).max(axis=2)),
+            np.abs(self.F - self.A).max(axis=2),
+        )
+        k = max(5, int(env_dilate) | 1)
+        env = cv2.dilate((diff > 8.0).astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        self.env = np.clip(cv2.GaussianBlur(env, (0, 0), max(6.0, k * 0.30)) * 1.5, 0.0, 1.0) * self.pin
+        if collar_mask is not None:
+            self.env *= collar_mask
+        self.m_AC = DISMorph(self.A, self.C, sigma, self.pin, self.env)
+        self.m_CD = DISMorph(self.C, self.D, sigma, self.pin, self.env)
+        self.m_AF = DISMorph(self.A, self.F, sigma, self.pin, self.env)
+        z = np.zeros((H, W), np.float32)
+        self.last: tuple[np.ndarray, np.ndarray, np.ndarray] = (z, z, z)
+
+    def __call__(self, o: float, p: float = 0.0) -> np.ndarray:
+        o_eff = float(np.clip(o * (1.0 - float(np.clip(p, 0.0, 1.0))) ** 2.5, 0.0, 1.0))
+        p_eff = float(np.clip(p * (1.0 - float(np.clip(o_eff / 0.25, 0.0, 1.0))), 0.0, 1.0))
+        if p_eff > 0.05 and o_eff < 0.14:
+            return self.m_AF(float(smoothstep(p_eff)))
+        if o_eff <= 0.02:
+            return self.A.copy()
+        if o_eff <= 0.60:
+            return self.m_AC(float(smoothstep(o_eff / 0.60)))
+        return self.m_CD(float(smoothstep((o_eff - 0.60) / 0.40)))
+
+
+
+
+class DiscreteCelJaw:
+    """Pixel-locked 3/4 discrete cel-pose jaw (zero optical-flow warping, zero crossfade
+    splitting). Selects one crisp painted cel (A, F, C, E, D) per frame from the Rhubarb
+    viseme cue and audio envelope, composited cleanly inside the mouth/jaw diff envelope
+    pinned below nose_lock_y."""
+    OPEN_MAP = {"A": 0.0, "F": 0.22, "C": 0.65, "E": 0.65, "D": 1.0}
+
+    def __init__(
+        self,
+        A: np.ndarray,
+        C: np.ndarray,
+        D: np.ndarray,
+        F: np.ndarray,
+        nose_lock_y: float,
+        E: np.ndarray | None = None,
+        env_dilate: int = 25,
+        collar_mask: np.ndarray | None = None,
+    ):
+        self.cels: dict[str, np.ndarray] = {
+            "A": A.astype(np.float32),
+            "C": C.astype(np.float32),
+            "D": D.astype(np.float32),
+            "F": F.astype(np.float32),
+        }
+        if E is not None:
+            self.cels["E"] = E.astype(np.float32)
+        H, W = A.shape[:2]
+        yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
+        self.pin = smoothstep((yy - nose_lock_y) / 14.0)
+        self.pin[yy <= nose_lock_y] = 0.0
+        diff = np.zeros((H, W), np.float32)
+        for k, im in self.cels.items():
+            if k == "A":
+                continue
+            diff = np.maximum(diff, np.abs(im - self.cels["A"]).max(axis=2))
+        k = max(5, int(env_dilate) | 1)
+        env = cv2.dilate((diff > 8.0).astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        self.env = np.clip(cv2.GaussianBlur(env, (0, 0), max(5.0, k * 0.28)) * 1.5, 0.0, 1.0) * self.pin
+        if collar_mask is not None:
+            self.env *= collar_mask
+        z = np.zeros((H, W), np.float32)
+        self.last: tuple[np.ndarray, np.ndarray, np.ndarray] = (z, z, z)
+
+    def choose_key(self, cue: str, env_val: float, open_scale: float = 1.0) -> str:
+        if cue in ("X", "A") or env_val < 0.02:
+            return "A"
+        if cue in ("B", "G"):
+            return "A" if env_val < 0.03 else "F"
+        if cue == "D":
+            return "D"
+        if cue in ("C", "H"):
+            if env_val > 0.85 and open_scale >= 1.2:
+                return "D"
+            return "C"
+        if cue in ("E", "F"):
+            if "E" in self.cels and (cue == "E" or env_val >= 0.08):
+                return "E"
+            return "F"
+        return "A"
+
+    def build_sequence(self, vals: list[str], env: np.ndarray, open_scale: float = 1.0, hold_on_n: int = 2) -> list[str]:
+        seq = [self.choose_key(vals[i], float(env[i]), open_scale) for i in range(len(vals))]
+        h = max(1, int(hold_on_n))
+        if h > 1:
+            held: list[str] = []
+            for i in range(len(seq)):
+                # Never hold an open mouth onto an X silence frame
+                if vals[i] == "X":
+                    held.append("A")
+                else:
+                    src_i = (i // h) * h
+                    held.append(seq[src_i] if vals[src_i] != "X" else seq[i])
+            seq = held
+        return seq
+
+    def render_key(self, key: str) -> np.ndarray:
+        return self.cels.get(key, self.cels["A"]).copy()
+
+
 def eye_interior_mask(shape: tuple[int, int], eyes_cfg: dict[str, Any]) -> np.ndarray:
     m = np.zeros(shape, np.float32)
     yy, xx = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32)
@@ -379,9 +807,13 @@ def eye_zone_mask(shape: tuple[int, int], eyes_cfg: dict[str, Any]) -> np.ndarra
     return e
 
 
-def seam_pin(shape: tuple[int, int], S: np.ndarray) -> np.ndarray:
+def seam_pin(shape: tuple[int, int], S: np.ndarray, strict: bool = False) -> np.ndarray:
     H, W = shape
     yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
+    if strict:
+        pin = smoothstep((yy - S[None, :]) / 2.0)
+        pin[yy <= S[None, :]] = 0.0
+        return pin
     pin = smoothstep((yy - (S[None, :] - 2.0)) / 3.0)
     pin[yy <= S[None, :] - 2.0] = 0.0
     return pin
@@ -554,6 +986,7 @@ _CFG_POS_NUMS = [
 _CFG_OPTIONAL_NUMS = [
     "mouth.seam_track_rad", "mouth.seam_track_x0", "mouth.seam_track_x1",
     "mouth.ridge_track_x0", "mouth.ridge_track_x1", "mouth.base_ridge_offset", "mouth.open_ridge_offset",
+    "mouth.base_ridge_band", "mouth.open_ridge_band",
     "mouth.tongue_half_w", "mouth.tongue_sheen_w", "mouth.lip_inward_span",
     "eyes.zone_rx", "eyes.zone_ry", "head.scale", "flow_sigma",
     "video.out_width", "video.out_height", "video.crop_x0", "video.crop_y0",
@@ -637,12 +1070,12 @@ def validate_config(cfg: dict[str, Any]) -> list[str]:
 
 def validate_wav(path: str) -> None:
     try:
-        with wave.open(path, "rb") as w:
-            if w.getnchannels() < 1 or w.getframerate() < 1 or w.getsampwidth() < 1:
-                raise InputError(f"--audio is not a valid WAV file: {path}")
-            if w.getnframes() < 1:
-                raise InputError(f"--audio WAV file has no audio frames: {path}")
-    except (wave.Error, EOFError) as exc:
+        channels, sample_rate, frames, sample_bits = read_wav_info(path)
+        if channels < 1 or sample_rate < 1 or sample_bits < 1:
+            raise InputError(f"--audio is not a valid WAV file: {path}")
+        if frames < 1:
+            raise InputError(f"--audio WAV file has no audio frames: {path}")
+    except WavFormatError as exc:
         raise InputError(f"--audio is not a readable WAV file ({exc}): {path}")
     except OSError as exc:
         raise InputError(f"--audio cannot be read ({exc}): {path}")
@@ -724,8 +1157,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--sheet", default=None, help="Optional output PNG path for 6-panel verification contact sheet.")
     ap.add_argument("--performance-json", default=None, help="Optional path for per-frame performance log JSON (default: <out>-performance.json).")
     ap.add_argument("--no-performance-json", action="store_true", help="Skip writing the per-frame performance log JSON.")
+    ap.add_argument("--raw-performance-out", default=None, help="Optional path to also save the per-frame performance trace as <cut>_raw-performance.json for mixcheck rigsync (same JSON array as the performance log; written even with --no-performance-json).")
     ap.add_argument("--fps", type=float, default=None, help="Override output FPS (default from config video.fps, or 60). Must be > 0.")
     ap.add_argument("--overwrite", "-f", action="store_true", help="Allow replacing an existing --out file (default: refuse with exit 2).")
+    ap.add_argument("--plate-frames", type=int, default=None, help="Exact output plate frame count (overrides audio duration; pads silence cleanly with closed mouth).")
+    ap.add_argument("--line-offset-frames", type=int, default=0, help="Frame offset inside the plate where the dry dialogue WAV starts (default: 0).")
+    ap.add_argument("--no-audio", action="store_true", help="Write video-only conformant plate (-an, -video_track_timescale 60000).")
     ap.add_argument("--dry-run", action="store_true", help="Run every input check (files, WAV, cues JSON, full config, fps, overwrite guard) without writing any files.")
     return ap
 
@@ -847,7 +1284,9 @@ def _main(a: argparse.Namespace) -> int:
         return 2
     if not math.isfinite(dur) or dur <= 0:
         raise InputError(f"--audio has no usable duration: {a.audio}")
-    nframes = max(1, int(round(dur * fps)))
+    dry_frames = max(1, int(round(dur * fps)))
+    line_offset_frames = max(0, int(getattr(a, "line_offset_frames", 0) or 0))
+    nframes = int(a.plate_frames) if getattr(a, "plate_frames", None) is not None else dry_frames
 
     if a.dry_run:
         cue_note = f"cues={len(cues)} mouth cues" if cues is not None else "cues=generated by rhubarb at render time"
@@ -873,6 +1312,9 @@ def _main(a: argparse.Namespace) -> int:
     pcfg = cfg.get("performance", {})
 
     blinks = [float(x) for x in pcfg.get("blinks", [])]
+    blink_close_s = float(pcfg.get("blink_close_s", 0.055))
+    blink_hold_s = float(pcfg.get("blink_hold_s", 0.0))
+    blink_open_s = float(pcfg.get("blink_open_s", 0.085))
     quirk_beats = pcfg.get("quirk_beats", [])
     stern_beats = pcfg.get("stern_beats", [])
     flare_accents = pcfg.get("flare_accents", [])
@@ -883,34 +1325,126 @@ def _main(a: argparse.Namespace) -> int:
     jaw = Jaw(base, cel["C"], mcfg)
     rx0 = int(mcfg.get("ridge_track_x0", int(W * 0.30)))
     rx1 = int(mcfg.get("ridge_track_x1", int(W * 0.68)))
-    Ld = track_ridge(cel["D"], jaw.S + float(mcfg.get("open_ridge_offset", 30.0)), int(mcfg["wide_ridge_y_end"]), rx0, rx1)
+    wide_off = float(mcfg.get("wide_ridge_offset", mcfg.get("open_ridge_offset", 30.0)))
+    wide_band = mcfg.get("wide_ridge_band", mcfg.get("open_ridge_band"))
+    Ld = track_ridge(cel["D"], jaw.S + wide_off, int(mcfg["wide_ridge_y_end"]), rx0, rx1, wide_band)
 
     m_blink = Morph(base, cel["blink"], flow_sigma)
-    pin = seam_pin((H, W), jaw.S)
+    lock_upper = bool(mcfg.get("lock_upper_lip", False))
+    pin = seam_pin((H, W), jaw.S, strict=lock_upper)
     m_CD = Morph(cel["C"], cel["D"], flow_sigma, pin)
     m_F = Morph(base, cel["F"], flow_sigma, pin)
     m_A = Morph(base, cel["A"], flow_sigma, pin)
 
-    mouth_m = mouth_zone_mask((H, W), mcfg) * pin
-    mouth_m[pin <= 0.0] = 0.0
+    jaw_mode = str(mcfg.get("jaw_mode", "legacy"))
+    hybrid_jaw: HybridJaw34 | None = None
+    clean_cel_jaw: CleanCelJaw | None = None
+    discrete_cel_jaw: DiscreteCelJaw | None = None
+    if jaw_mode == "discrete_cel_34":
+        env_dil = int(mcfg.get("env_dilate", 25))
+        discrete_cel_jaw = DiscreteCelJaw(
+            base, cel["C"], cel["D"], cel["F"],
+            float(ncfg["lock_y"]), E=cel.get("E"),
+            env_dilate=env_dil,
+        )
+        mouth_m = discrete_cel_jaw.env.copy()
+        mouth_m[discrete_cel_jaw.pin <= 0.0] = 0.0
+    elif jaw_mode == "clean_cel_34":
+        env_dil = int(mcfg.get("env_dilate", 39))
+        clean_cel_jaw = CleanCelJaw(
+            base, cel["C"], cel["D"], cel["F"],
+            float(ncfg["lock_y"]), float(mcfg.get("dis_flow_sigma", 5.0)),
+            env_dilate=env_dil,
+        )
+        mouth_m = clean_cel_jaw.env.copy()
+        mouth_m[clean_cel_jaw.pin <= 0.0] = 0.0
+    elif jaw_mode == "hybrid_34":
+        diff_env = np.maximum(
+            np.maximum(np.abs(cel["D"] - base).max(axis=2), np.abs(cel["C"] - base).max(axis=2)),
+            np.abs(cel["F"] - base).max(axis=2),
+        )
+        env_m = (diff_env > 10.0).astype(np.float32)
+        env_m = cv2.dilate(env_m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (33, 33)))
+        env_m = cv2.GaussianBlur(env_m, (0, 0), 10.0)
+        env_m = np.clip(env_m * 1.4, 0.0, 1.0) * pin
+        hybrid_jaw = HybridJaw34(base, cel["C"], cel["D"], jaw, Ld, pin, env_m, mcfg)
+        mouth_m = np.maximum(mouth_zone_mask((H, W), mcfg) * pin, env_m)
+        mouth_m[pin <= 0.0] = 0.0
+    else:
+        mouth_m = mouth_zone_mask((H, W), mcfg) * pin
+        mouth_m[pin <= 0.0] = 0.0
     eye_m = eye_zone_mask((H, W), ecfg)
     eye_in = eye_interior_mask((H, W), ecfg)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 
-    env = envelope(a.audio, nframes, fps)
-    vals = [cue_at(cues, (i + 0.5) / fps) for i in range(nframes)]
+    if line_offset_frames > 0 or nframes != dry_frames:
+        dry_env = envelope(a.audio, dry_frames, fps)
+        env = np.zeros(nframes, np.float32)
+        copy_n = min(dry_frames, max(0, nframes - line_offset_frames))
+        if copy_n > 0:
+            env[line_offset_frames:line_offset_frames + copy_n] = dry_env[:copy_n]
+        vals = []
+        for i in range(nframes):
+            ri = i - line_offset_frames
+            if ri < 0 or ri >= dry_frames:
+                vals.append("X")
+            else:
+                vals.append(cue_at(cues, (ri + 0.5) / fps))
+    else:
+        env = envelope(a.audio, nframes, fps)
+        vals = [cue_at(cues, (i + 0.5) / fps) for i in range(nframes)]
 
+    open_scale = float(mcfg.get("open_scale", 1.0))
+    open_max = float(mcfg.get("open_max", 1.15))
     open_tgt = np.array([OPEN_T.get(v, 0.0) for v in vals], np.float32)
     mod = 0.72 + 0.38 * env
-    open_tgt = np.clip(open_tgt * mod, 0.0, 1.15)
+    open_tgt = np.clip(open_tgt * mod * open_scale, 0.0, open_max)
+    env_floor = float(mcfg.get("env_floor", 0.0))
     for i, v in enumerate(vals):
-        if v in ("X", "A"):
+        if v == "X":
             open_tgt[i] = 0.0
+        elif v == "A":
+            open_tgt[i] = 0.0 if env_floor <= 0.0 else max(0.0, float(env[i]) * env_floor * 0.5)
+        elif env_floor > 0.0:
+            open_tgt[i] = min(open_max, max(float(open_tgt[i]), float(env[i]) * env_floor))
     purse_tgt = np.array([PURSE_T.get(v, 0.0) for v in vals], np.float32)
     press_tgt = np.array([PRESS_T.get(v, 0.0) for v in vals], np.float32)
-    opn = spring(open_tgt, 0.048, 0.070, fps)
-    pur = spring(purse_tgt, 0.060, 0.060, fps)
+    tau_up = float(mcfg.get("tau_up", 0.048))
+    tau_dn = float(mcfg.get("tau_dn", 0.070))
+    opn = spring(open_tgt, tau_up, tau_dn, fps)
+    pur = spring(purse_tgt, max(0.060, tau_up), max(0.060, tau_dn), fps)
     prs = spring(press_tgt, 0.040, 0.045, fps)
+    max_step = float(mcfg.get("max_step_per_frame", 0.0))
+    if max_step > 0.0:
+        for arr in (opn, pur):
+            for k in range(1, len(arr)):
+                d = arr[k] - arr[k - 1]
+                if d > max_step:
+                    arr[k] = arr[k - 1] + max_step
+                elif d < -max_step:
+                    arr[k] = arr[k - 1] - max_step
+    lead_f = int(mcfg.get("lead_frames", 0))
+    if lead_f > 0:
+        for arr in (opn, pur, prs):
+            if lead_f < len(arr):
+                arr[:-lead_f] = arr[lead_f:]
+                arr[-lead_f:] = 0.0
+    hold_n = int(mcfg.get("hold_on_n", 1))
+    if hold_n > 1:
+        for arr in (opn, pur, prs):
+            for k in range(len(arr)):
+                arr[k] = arr[(k // hold_n) * hold_n]
+    if line_offset_frames > 0:
+        opn[:line_offset_frames] = 0.0
+        pur[:line_offset_frames] = 0.0
+        prs[:line_offset_frames] = 0.0
+    discrete_seq: list[str] | None = None
+    if discrete_cel_jaw is not None:
+        discrete_seq = discrete_cel_jaw.build_sequence(vals, env, open_scale=open_scale, hold_on_n=hold_n)
+        for k in range(nframes):
+            opn[k] = DiscreteCelJaw.OPEN_MAP.get(discrete_seq[k], 0.0)
+            pur[k] = 1.0 if discrete_seq[k] == "F" else 0.0
+            prs[k] = 0.0
     ch6 = build_life_channels(vals, env, cues, nframes, fps, flare_accents)
 
     nose_lock_y = float(ncfg["lock_y"])
@@ -976,19 +1510,31 @@ def _main(a: argparse.Namespace) -> int:
     pivot_x = float(hcfg["pivot_x"])
     pivot_y = float(hcfg["pivot_y"])
     head_scale = float(hcfg.get("scale", 1.03))
+    disable_frame_motion = bool(hcfg.get("disable_frame_motion", False))
+    disable_synth_tongue = bool(mcfg.get("disable_synth_tongue", False))
     tongue_half_w = float(mcfg.get("tongue_half_w", 150.0))
     tongue_sheen_w = float(mcfg.get("tongue_sheen_w", 95.0))
     lip_inward_span = float(mcfg.get("lip_inward_span", 180.0))
 
-    def _mouth_state(o: float, p: float, r: float) -> tuple[np.ndarray, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    def _mouth_state(o: float, p: float, r: float, frame_idx: int = -1) -> tuple[np.ndarray, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+        if discrete_cel_jaw is not None and discrete_seq is not None:
+            key = "A" if (o <= 0.001 and p <= 0.001) else discrete_seq[max(0, min(frame_idx, nframes - 1))]
+            return discrete_cel_jaw.render_key(key), discrete_cel_jaw.last
+        if clean_cel_jaw is not None:
+            return clean_cel_jaw(o, p), clean_cel_jaw.last
         o = o * (1.0 - float(np.clip(p, 0.0, 1.0))) ** 1.5
-        if o <= 0.65:
+        if hybrid_jaw is not None:
+            img = hybrid_jaw(o)
+        elif o <= 0.65:
             img = jaw(o / 0.65)
         else:
             u = (o - 0.65) / 0.35
+            if lock_upper:
+                u = float(np.clip(u, 0.0, 1.0))
             wide = m_CD(u)
             Lo = jaw.Lo * (1.0 - u) + Ld * u
-            img = jaw(1.0 + 0.12 * u, src_open=wide, Lo=Lo)
+            wide_stretch = float(mcfg.get("wide_stretch", 0.12))
+            img = jaw(1.0 + wide_stretch * u, src_open=wide, Lo=Lo)
         if p > 0.01:
             fimg = m_F(p)
             w = float(np.clip(p, 0.0, 1.0))
@@ -997,7 +1543,7 @@ def _main(a: argparse.Namespace) -> int:
             aimg = m_A(r)
             w = float(np.clip(r, 0.0, 1.0)) * (1.0 - float(np.clip(o / 0.3, 0.0, 1.0)))
             img = img * (1.0 - w) + aimg * w
-        top, bnd, alpha = jaw.last
+        top, bnd, alpha = hybrid_jaw.last if hybrid_jaw is not None else jaw.last
         vis = alpha * (1.0 - float(np.clip(p, 0.0, 1.0)))
         return img, (top, bnd, vis)
 
@@ -1067,17 +1613,20 @@ def _main(a: argparse.Namespace) -> int:
         stern = eval_beats(t, stern_beats) * es
         dx = np.zeros((H, W), np.float32)
         dy = np.zeros((H, W), np.float32)
-        dy += lip_band * (-6.8 * lift + 5.2 * pinch)
-        inward = np.clip((mouth_cx - xx) / lip_inward_span, -1.0, 1.0)
-        dx += lip_band * (-4.4 * pinch * inward)
-        cheek_amt = np.clip(0.75 * lift + 0.55 * quirk + 0.35 * float(env[i]) * float(np.clip(o, 0.0, 1.0)), 0.0, 1.0)
-        side = np.where(xx < mouth_cx, -1.0, 1.0).astype(np.float32)
-        dx += cheek * side * 5.2 * cheek_amt
-        dy += cheek * (-4.8 * cheek_amt)
-        jaw_o = float(np.clip(o, 0.0, 1.1)) * (1.0 - 0.6 * float(np.clip(p, 0.0, 1.0)))
-        dx += cheek_wall * side * 2.2 * jaw_o
-        dy += cheek_wall * 4.2 * jaw_o
-        dy += corner_dn * 2.6 * jaw_o
+        ul_scale = float(mcfg.get("upper_lip_motion", 1.0))
+        if ul_scale > 0.0:
+            dy += lip_band * ul_scale * (-6.8 * lift + 5.2 * pinch)
+            inward = np.clip((mouth_cx - xx) / lip_inward_span, -1.0, 1.0)
+            dx += lip_band * ul_scale * (-4.4 * pinch * inward)
+        if not bool(mcfg.get("disable_cheek_warp", False)):
+            cheek_amt = np.clip(0.75 * lift + 0.55 * quirk + 0.35 * float(env[i]) * float(np.clip(o, 0.0, 1.0)), 0.0, 1.0)
+            side = np.where(xx < mouth_cx, -1.0, 1.0).astype(np.float32)
+            dx += cheek * side * 5.2 * cheek_amt
+            dy += cheek * (-4.8 * cheek_amt)
+            jaw_o = float(np.clip(o, 0.0, 1.1)) * (1.0 - 0.6 * float(np.clip(p, 0.0, 1.0)))
+            dx += cheek_wall * side * 2.2 * jaw_o
+            dy += cheek_wall * 4.2 * jaw_o
+            dy += corner_dn * 2.6 * jaw_o
         fl = float(ch6["flare"][i]) * (1.0 if expr else 0.6)
         for nx, ny, rx, ry in nostrils:
             ux = (xx - nx) / rx
@@ -1099,15 +1648,19 @@ def _main(a: argparse.Namespace) -> int:
     def compose(o: float, p: float, r: float, bl: float, t: float, expr: bool = True, tilt: bool = True) -> tuple[np.ndarray, float, np.ndarray]:
         i = min(max(int(round(t * fps - 0.5)), 0), nframes - 1)
         img = base.copy()
-        msrc, geo = _mouth_state(o, p, r)
+        msrc, geo = _mouth_state(o, p, r, i)
         img = img * (1.0 - mouth_m[..., None]) + msrc * mouth_m[..., None]
-        img = tongue(img, geo, i)
+        if not disable_synth_tongue:
+            img = tongue(img, geo, i)
         brow, _quirk, _stern = brows_and_eyes(t, 1.0 if expr else 0.0)
         if bl > 0.001:
             bk = m_blink(bl)
             brow = brow * (1.0 - eye_m[..., None]) + bk * eye_m[..., None]
         img = img * (1.0 - eye_m[..., None]) + brow * eye_m[..., None]
         img = upper_face_life(img, i, o, p, r, t, expr)
+
+        if disable_frame_motion:
+            return img, 0.0, img.copy()
 
         roll = 0.4 * np.sin(2.0 * np.pi * t / 4.7)
         nod = 1.0 * np.sin(2.0 * np.pi * t / 3.8)
@@ -1140,15 +1693,27 @@ def _main(a: argparse.Namespace) -> int:
 
     out_path = Path(a.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    ff_cmd = [
-        "ffmpeg", "-nostdin", "-v", "error", "-y",
-        "-f", "rawvideo", "-pix_fmt", "rgb24",
-        "-s", f"{out_w}x{out_h}", "-r", str(fps), "-i", "-",
-        "-i", a.audio,
-        "-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", audio_bitrate, "-ar", audio_rate,
-        "-movflags", "+faststart", "-shortest", str(out_path),
-    ]
+    if getattr(a, "no_audio", False):
+        ff_cmd = [
+            "ffmpeg", "-nostdin", "-v", "error", "-y",
+            "-f", "rawvideo", "-pix_fmt", "rgb24",
+            "-s", f"{out_w}x{out_h}", "-r", str(fps), "-i", "-",
+            "-an",
+            "-vf", "setsar=1,setparams=range=unknown:color_primaries=unknown:color_trc=unknown:colorspace=unknown",
+            "-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p",
+            "-r", str(fps), "-fps_mode", "cfr", "-video_track_timescale", "60000",
+            "-movflags", "+faststart", str(out_path),
+        ]
+    else:
+        ff_cmd = [
+            "ffmpeg", "-nostdin", "-v", "error", "-y",
+            "-f", "rawvideo", "-pix_fmt", "rgb24",
+            "-s", f"{out_w}x{out_h}", "-r", str(fps), "-i", "-",
+            "-i", a.audio,
+            "-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", audio_bitrate, "-ar", audio_rate,
+            "-movflags", "+faststart", "-shortest", str(out_path),
+        ]
     ff = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE, env=safe_env(), shell=False)
     assert ff.stdin is not None
 
@@ -1164,17 +1729,20 @@ def _main(a: argparse.Namespace) -> int:
 
     for i in range(nframes):
         t = (i + 0.5) / fps
-        bl = blink_curve(t, blinks)
+        bl = blink_curve(t, blinks, blink_close_s, blink_hold_s, blink_open_s)
         img, roll, pre = compose(float(opn[i]), float(pur[i]), float(prs[i]), bl, t)
         frame = img[crop_y0:crop_y0 + crop_h, crop_x0:crop_x0 + crop_w]
         rgb = cv2.cvtColor(np.clip(frame, 0, 255).astype(np.uint8), cv2.COLOR_BGR2RGB)
         fr = Image.fromarray(rgb).resize((out_w, out_h), Image.LANCZOS)
         ff.stdin.write(fr.tobytes())
-        log.append(dict(
+        entry = dict(
             frame=i, t=round(t, 3), cue=vals[i],
             open=round(float(opn[i]), 3), pursed=round(float(pur[i]), 3),
             press=round(float(prs[i]), 3), blink=round(bl, 2), roll=round(roll, 2),
-        ))
+        )
+        if discrete_seq is not None:
+            entry["cel"] = discrete_seq[i]
+        log.append(entry)
         if i in cache_keys:
             pre_cache[i] = pre
 
@@ -1191,12 +1759,18 @@ def _main(a: argparse.Namespace) -> int:
         perf_path.parent.mkdir(parents=True, exist_ok=True)
         with open(perf_path, "w", encoding="utf-8") as fh:
             json.dump(log, fh)
+    if a.raw_performance_out:
+        raw_path = Path(a.raw_performance_out)
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(raw_path, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(log, fh, indent=1)
+            fh.write("\n")
 
     # Verification on key frames + stride 15
     def pre_at(k: int, closed: bool = False) -> np.ndarray:
         t = (k + 0.5) / fps
         if closed:
-            return compose(0.0, 0.0, 0.0, blink_curve(t, blinks), t, tilt=False)[2]
+            return compose(0.0, 0.0, 0.0, blink_curve(t, blinks, blink_close_s, blink_hold_s, blink_open_s), t, tilt=False)[2]
         return pre_cache[k]
 
     bx0, by0, bx1, by1 = [int(v) for v in ncfg["bridge_verify_box"]]
