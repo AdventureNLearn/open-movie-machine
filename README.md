@@ -30,6 +30,9 @@ Please read this before you clone, run, or post anything.
 | [scripts/make_smoke_test.py](scripts/make_smoke_test.py) | Builds a tiny 2-shot demo project and checks the result |
 | [scripts/rhubarb_cel_rig.py](scripts/rhubarb_cel_rig.py) | Local CPU 60 fps Rhubarb cel-rig lip-sync renderer |
 | [scripts/make_lip_sync_smoke_test.py](scripts/make_lip_sync_smoke_test.py) | Synthetic 5-plate smoke test for `rhubarb_cel_rig.py` |
+| [scripts/platecheck.py](scripts/platecheck.py) | Plate QC: checks finished 60 fps plates against `CUTS.csv` and builds cut-boundary contact sheets |
+| [scripts/mixcheck.py](scripts/mixcheck.py) | Audio and lip-sync QC: master loudness and peaks, dialogue-stem alignment, and lip-sync trace checks |
+| [tests/](tests/) | Automated tests for the QC scripts, the raw performance trace, and the WAV reader |
 | [scripts/README.md](scripts/README.md) | Script usage, inputs, safe defaults |
 | [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) | Optional *THE FROG CREW* guest character request form |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, and the guest character guide |
