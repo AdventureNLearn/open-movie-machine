@@ -4,14 +4,17 @@ https://github.com/AdventureNLearn/open-movie-machine
 
 Licensing
 ---------
-This project uses two licenses:
+Current licensing: see LICENSE-MITNC for MITNC-1.0.
+MITNC-1.0 applies to eligible original code, documentation and templates only to the extent AdventureNLearn holds relicensing rights. Existing Apache-2.0 and CC BY 4.0 grants remain valid, including applicable patent grants, attribution and redistribution obligations. Third-party and contributor material retains its existing licenses and notices; guest character permissions and user-created media are unchanged.
 
-- Code: the files in scripts/ and tests/ are licensed under the Apache
+Historical and retained licensing notices:
+
+- Code: the files in scripts/ and tests/ retain previously granted rights under the Apache
   License, Version 2.0. See the LICENSE file.
 
 - Documentation and templates: README.md, PROCESS.md, CONTRIBUTING.md,
   SECURITY.md, scripts/README.md, the files in templates/, and the files
-  in .github/ISSUE_TEMPLATE/ are licensed under the Creative Commons
+  in .github/ISSUE_TEMPLATE/ retain previously granted rights under the Creative Commons
   Attribution 4.0 International License (CC BY 4.0). See LICENSE-DOCS.md
   and https://creativecommons.org/licenses/by/4.0/
 
