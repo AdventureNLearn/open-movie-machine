@@ -131,9 +131,13 @@ Open Movie Machine is @AdventureNLearn's production process and local assembly/Q
 
 ## License
 
-This repository uses two licenses:
+The current license for eligible original material is [MITNC-1.0](LICENSE-MITNC) (LicenseRef-MITNC-1.0).
 
-- **Code (Apache License 2.0):** everything in [`scripts/`](scripts/) and [`tests/`](tests/) is licensed under the Apache License, Version 2.0. The full text is in [`LICENSE`](LICENSE), and the [`NOTICE`](NOTICE) file records the copyright and the license split.
-- **Docs and templates (CC BY 4.0):** [`README.md`](README.md), [`PROCESS.md`](PROCESS.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`scripts/README.md`](scripts/README.md), everything in [`templates/`](templates/), and [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) are licensed under the Creative Commons Attribution 4.0 International License. See [`LICENSE-DOCS.md`](LICENSE-DOCS.md) for the attribution notice and a copy-paste attribution line.
+MITNC-1.0 applies to eligible original code, documentation and templates only to the extent AdventureNLearn holds relicensing rights. Existing Apache-2.0 and CC BY 4.0 grants remain valid, including applicable patent grants, attribution and redistribution obligations. Third-party and contributor material retains its existing licenses and notices; guest character permissions and user-created media are unchanged.
+
+The following historical and retained licenses remain available:
+
+- **Code (historical and retained Apache License 2.0):** previously granted rights in [`scripts/`](scripts/) and [`tests/`](tests/) remain under the Apache License, Version 2.0. The full text is in [`LICENSE`](LICENSE), and the [`NOTICE`](NOTICE) file records the copyright and the license split.
+- **Docs and templates (historical and retained CC BY 4.0):** [`README.md`](README.md), [`PROCESS.md`](PROCESS.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`scripts/README.md`](scripts/README.md), everything in [`templates/`](templates/), and [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) retain previously granted rights under the Creative Commons Attribution 4.0 International License. See [`LICENSE-DOCS.md`](LICENSE-DOCS.md) for the attribution notice and a copy-paste attribution line.
 
 Optional credit: if you make a film with this template and want to credit it, you can add "Built with Open Movie Machine by @AdventureNLearn" to your credits.
