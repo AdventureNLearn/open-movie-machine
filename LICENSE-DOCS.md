@@ -1,6 +1,12 @@
 # License for documentation and templates
 
-The documentation and templates in this repository are licensed under the **Creative Commons Attribution 4.0 International License (CC BY 4.0)**:
+Current license for eligible original documentation and templates: [MITNC-1.0](LICENSE-MITNC).
+
+MITNC-1.0 applies to eligible original code, documentation and templates only to the extent AdventureNLearn holds relicensing rights. Existing Apache-2.0 and CC BY 4.0 grants remain valid, including applicable patent grants, attribution and redistribution obligations. Third-party and contributor material retains its existing licenses and notices; guest character permissions and user-created media are unchanged.
+
+## Historical and retained CC BY 4.0 notice
+
+The documentation and templates in this repository retain previously granted rights under the **Creative Commons Attribution 4.0 International License (CC BY 4.0)**:
 https://creativecommons.org/licenses/by/4.0/
 
 ## Covered files
@@ -13,7 +19,7 @@ https://creativecommons.org/licenses/by/4.0/
 - `templates/*` (all files in the `templates/` folder)
 - `.github/ISSUE_TEMPLATE/*`
 
-The code in `scripts/` and `tests/` is licensed separately under the Apache License, Version 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+The code in `scripts/` and `tests/` retains previously granted rights under the Apache License, Version 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
 ## What CC BY 4.0 lets you do
 
