@@ -1,0 +1,24 @@
+{
+  "schema": "omm.render_profiles.v1",
+  "notes": "Named render profiles for scripts/build_episode.py --profile. Omitting --profile keeps historical defaults (1920x1080 @ 24 fps, -14 LUFS, -1.4 dBTP, two-pass loudnorm). Explicit CLI flags override a selected profile.",
+  "profiles": {
+    "broadcast_1080p24": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 24,
+      "target_lufs": -14.0,
+      "target_tp": -1.4,
+      "limiter_mode": "normalize",
+      "notes": "Default engine profile. Backward compatible with existing smoke tests."
+    },
+    "iteration_720p24": {
+      "width": 1280,
+      "height": 720,
+      "fps": 24,
+      "target_lufs": -16.0,
+      "target_tp": -1.8,
+      "limiter_mode": "limit-only",
+      "notes": "Fast iteration. Opt-in. ebur128 measurement with a non-normalizing true-peak limiter (alimiter level=disabled)."
+    }
+  }
+}

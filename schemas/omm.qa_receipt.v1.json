@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "omm.qa_receipt.v1",
+  "title": "Open Movie Machine QA receipt",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "engine_version", "checks"],
+  "properties": {
+    "schema": { "const": "omm.qa_receipt.v1" },
+    "engine_version": { "type": "string" },
+    "output": { "type": "string" },
+    "sha256": { "type": ["string", "null"] },
+    "overall_pass": { "type": "boolean" },
+    "checks": { "type": "object", "additionalProperties": { "type": "object" } }
+  }
+}

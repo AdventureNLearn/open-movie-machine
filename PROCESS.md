@@ -11,7 +11,9 @@ A practical, generic playbook for making an animated episode with the Movie Mach
 | **Sound Designer** | Sound palette, voices, dialogue, music, sound effects, ambience, mix |
 | **Assembly Engineer** | Deterministic FFmpeg assembly, manifests, technical QA |
 
-Keep a short `STATUS.md` that says which stage is current, what is locked, and what is waiting for the Producer.
+Keep a short `STATUS.md` that says which stage is current, what is locked, and what is waiting for the Producer. A blank file is [templates/STATUS-TEMPLATE.md](templates/STATUS-TEMPLATE.md).
+
+Capability labels used in this playbook and in [docs/PRODUCTION-LESSONS.md](docs/PRODUCTION-LESSONS.md): **Verified** (engine or enforceable gate), **Experimental** (partly automated), **Planned** (architecture only).
 
 ## Stage gates
 
@@ -55,12 +57,25 @@ Do it in this order instead:
 7. **Run a small pilot first.** Lip sync a handful of talking shots, have the Producer watch them, then do the rest.
 8. **Check sync** shot by shot: the mouth opens on the first sound and closes when the line ends.
 
+## Step 3b: Canon registry and Visual Bible (before picture)
+
+Do this after the script lock and before generating talking or action clips. Lock the Visual Bible **before** starting parallel sequence lanes.
+
+- Fill a versioned canon registry: [templates/CANON-REGISTRY.example.json](templates/CANON-REGISTRY.example.json).
+- For hero hard-surface assets, build a 3D-locked four-view turnaround from named cameras in one scene file ([templates/TURNAROUND-CAMERA-BLOCK.example.json](templates/TURNAROUND-CAMERA-BLOCK.example.json)). Do not invent four views from independent 2D prompts.
+- Write the Visual Bible: [templates/VISUAL-BIBLE-TEMPLATE.md](templates/VISUAL-BIBLE-TEMPLATE.md).
+- Validate JSON with `python3 scripts/validate_manifest.py --file CANON-REGISTRY.json`.
+
 ## Step 4: Picture
 
 - Lock a style contract first: [templates/STYLE-CONTRACT-TEMPLATE.md](templates/STYLE-CONTRACT-TEMPLATE.md).
 - Make an approved first-frame still for each shot from the locked character designs, then turn it into a clip.
 - Keep generated clips short and chain clips for longer shots.
 - Reject or trim clips where designs drift, characters turn the wrong way, or unwanted text or logos appear.
+- **Anti-2.5D still-image acting:** do not use a pan/zoom on a still plus a flat voiceover as a narrative acting shot.
+- **Continuity hard gate:** after a sequence is cut, compare adjacent shots to the locked sheets and record [templates/CONTINUITY-REVIEW.example.json](templates/CONTINUITY-REVIEW.example.json). `python3 scripts/continuity_gate.py --review CONTINUITY-REVIEW.json` fails unreviewed or failed axes.
+- Track shot status in [templates/SHOT-STATUS.example.json](templates/SHOT-STATUS.example.json). Re-shoot only failing shots (bisectional re-shoot) and re-assemble. Never overwrite a locked checksummed clip; archive it with `scripts/checksum_bundle.py archive`.
+- Minor acting notes go in [templates/POLISH-PASS-NOTES-TEMPLATE.md](templates/POLISH-PASS-NOTES-TEMPLATE.md) and do not block the next sequence.
 - Lock each shot. Work on copies when fixing a locked shot, and never overwrite the locked file.
 
 ## Step 5: Sound design and audio bus
@@ -78,6 +93,8 @@ Do it in this order instead:
 - Keep SHA-256 checksums of locked inputs, and check them before and after the build.
 - Use placeholder cards for missing clips so the cut always builds end to end.
 - Build with `scripts/build_episode.py`. See [scripts/README.md](scripts/README.md) for usage and safe defaults.
+- Optional render profiles ([templates/RENDER-PROFILES.json](templates/RENDER-PROFILES.json)): omit `--profile` for the historical 1920×1080 / -14 LUFS default, or pass `--profile iteration_720p24` for 1280×720, -16 LUFS measurement, and a non-normalizing true-peak limiter. Explicit `--width` / `--target-lufs` flags override a profile.
+- Optional `--json-report` writes a QA receipt (`omm.qa_receipt.v1`) without replacing the Markdown build report.
 
 ## Step 7: Loudness and technical QA
 
@@ -95,6 +112,14 @@ Do it in this order instead:
 - The Producer watches the full cut and approves it.
 - Nothing is published, pushed or posted without the Producer's clear yes.
 - Record lessons learned in the playbook before starting the next episode.
+
+## Step 9: Handoffs, parallel lanes, and feature-length planning
+
+- Package a provider-independent bundle with [templates/HANDOFF-BUNDLE.example.json](templates/HANDOFF-BUNDLE.example.json) and `scripts/checksum_bundle.py write`. Relative paths only.
+- Parallel sequence lanes: one call-budget file per lane ([templates/CALL-BUDGET.example.json](templates/CALL-BUDGET.example.json)). Set `max_generation_calls` under your own provider ceiling with a safety margin. This repo does not record account quotas.
+- Feature-length films: [templates/SEQUENCE-BLUEPRINT-TEMPLATE.md](templates/SEQUENCE-BLUEPRINT-TEMPLATE.md) (4 acts, 54 sequences of about 100 seconds). A filled example is [examples/05-feature-length/](examples/05-feature-length/). Assembling all 54 sequences as one program is **Planned**; assembling any one sequence with `build_episode.py` is **Verified**.
+
+Worked generic examples (talking avatar, proof slice, short, episodic, feature) are under [examples/](examples/).
 
 ## Optional credit
 

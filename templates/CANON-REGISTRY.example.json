@@ -1,0 +1,59 @@
+{
+  "schema": "omm.canon_registry.v1",
+  "registry_version": 1,
+  "supersedes": null,
+  "status": "draft",
+  "notes": "Versioned character / vessel / set / prop registry. Lock after Producer approval. When replacing an entry, bump version, set status superseded on the old row, and copy the old file into archive/ with SHA-256. Never overwrite a locked checksummed file in place.",
+  "characters": [
+    {
+      "id": "CHAR-001",
+      "kind": "character",
+      "name": "[callsign]",
+      "version": 1,
+      "status": "draft",
+      "silhouette": "[one-line silhouette]",
+      "turnaround": "bible/CHAR-001-turnaround.png",
+      "checksum": null,
+      "superseded_archive": null
+    }
+  ],
+  "vessels": [
+    {
+      "id": "VES-001",
+      "kind": "vessel",
+      "name": "[vessel or vehicle]",
+      "version": 1,
+      "status": "draft",
+      "silhouette": "[port / starboard / ventral notes]",
+      "turnaround": "bible/VES-001-turnaround.png",
+      "checksum": null,
+      "superseded_archive": null
+    }
+  ],
+  "sets": [
+    {
+      "id": "SET-001",
+      "kind": "set",
+      "name": "[set]",
+      "version": 1,
+      "status": "draft",
+      "silhouette": "[architecture notes]",
+      "turnaround": "bible/SET-001-ref.png",
+      "checksum": null,
+      "superseded_archive": null
+    }
+  ],
+  "props": [
+    {
+      "id": "PROP-001",
+      "kind": "prop",
+      "name": "[hero prop]",
+      "version": 1,
+      "status": "draft",
+      "silhouette": "[shape that must persist across cuts]",
+      "turnaround": "bible/PROP-001-turnaround.png",
+      "checksum": null,
+      "superseded_archive": null
+    }
+  ]
+}

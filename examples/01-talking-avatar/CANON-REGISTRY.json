@@ -1,0 +1,46 @@
+{
+  "schema": "omm.canon_registry.v1",
+  "registry_version": 1,
+  "supersedes": null,
+  "status": "locked",
+  "characters": [
+    {
+      "id": "CHAR-WREN",
+      "kind": "character",
+      "name": "Keeper Wren",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Oilskin coat, knit cap, weathered face, one brass watch on a chain",
+      "turnaround": "bible/CHAR-WREN-turnaround.png",
+      "checksum": null,
+      "superseded_archive": null
+    }
+  ],
+  "vessels": [],
+  "sets": [
+    {
+      "id": "SET-LANTERN",
+      "kind": "set",
+      "name": "Lantern room",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Circular glass cage, brass rail, rotating lens housing",
+      "turnaround": "bible/SET-LANTERN-ref.png",
+      "checksum": null,
+      "superseded_archive": null
+    }
+  ],
+  "props": [
+    {
+      "id": "PROP-WATCH",
+      "kind": "prop",
+      "name": "Brass watch",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Round brass pocket watch, chain always on the right",
+      "turnaround": "bible/PROP-WATCH-turnaround.png",
+      "checksum": null,
+      "superseded_archive": null
+    }
+  ]
+}

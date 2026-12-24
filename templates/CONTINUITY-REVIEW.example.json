@@ -1,0 +1,20 @@
+{
+  "schema": "omm.continuity_review.v1",
+  "sequence_id": "SEQ-01",
+  "visual_bible_locked": false,
+  "visual_bible_checksum": null,
+  "notes": "Compare adjacent shots side-by-side against locked turnaround sheets. Unreviewed or failed axes fail the hard gate. Lock the Visual Bible before fanning out parallel sequence lanes.",
+  "pairs": [
+    {
+      "from_shot": "SC-01",
+      "to_shot": "SC-02",
+      "axes": {
+        "silhouette": "unreviewed",
+        "screen_direction": "unreviewed",
+        "set_architecture": "unreviewed",
+        "prop_persistence": "unreviewed",
+        "lighting_temperature": "unreviewed"
+      }
+    }
+  ]
+}

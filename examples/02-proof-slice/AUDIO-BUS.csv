@@ -1,0 +1,5 @@
+row_id,bus,cue_id,snd_or_mus_id,shot_id,file,in_frame,out_frame,gain_db,fade_in_frames,fade_out_frames,prelap_frames,duck_db,duck_attack_ms,duck_release_ms,loop_or_trim,palette,notes
+DIA-0001,dialogue,LINE-RIO-001,VO-RIO,HF-03,dialogue/RIO-001.wav,204,276,0,0,0,0,,,,,,Rio: Clamp set. Lip sync: yes.
+SFX-0001,sfx,CUE-001,SND-CRANE,HF-01,sfx/crane.wav,0,96,-6,0,0,0,,,,trim,W1,Crane motor. Anti-click on zero fades.
+SFX-0002,sfx,CUE-002,SND-LATCH,HF-02,sfx/latch.wav,120,144,-4,0,0,0,,,,trim,W1,Latch clack.
+AMB-0001,ambience,CUE-003,SND-HARBOR,HF-01,ambience/harbor.wav,0,384,-14,12,12,0,,,,loop,W1,Harbor air.

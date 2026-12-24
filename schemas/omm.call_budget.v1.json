@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "omm.call_budget.v1",
+  "title": "Open Movie Machine per-sequence generation-call budget",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "max_generation_calls"],
+  "properties": {
+    "schema": { "const": "omm.call_budget.v1" },
+    "max_generation_calls": { "type": "integer", "minimum": 1 },
+    "used_generation_calls": { "type": "integer", "minimum": 0 }
+  }
+}

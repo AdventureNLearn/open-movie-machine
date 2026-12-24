@@ -1,0 +1,9 @@
+{
+  "schema": "omm.shot_status.v1",
+  "sequence_id": "SOLD-E01",
+  "shots": [
+    {"shot_id": "E01-01", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/E01-01.mp4"},
+    {"shot_id": "E01-02", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/E01-02.mp4"},
+    {"shot_id": "E01-03", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/E01-03.mp4"}
+  ]
+}

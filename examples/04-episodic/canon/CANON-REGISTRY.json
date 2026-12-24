@@ -1,0 +1,44 @@
+{
+  "schema": "omm.canon_registry.v1",
+  "registry_version": 1,
+  "supersedes": null,
+  "status": "locked",
+  "notes": "Shared across E01–E03. Bump registry_version when any locked asset changes. Archive the old file; do not overwrite checksums.",
+  "characters": [],
+  "vessels": [
+    {
+      "id": "VES-DUST3",
+      "kind": "vessel",
+      "name": "Dust-3 rover",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Six-wheel rocker, high-gain dish on the left, drill on the right arm",
+      "turnaround": "bible/VES-DUST3-turnaround.png",
+      "checksum": null
+    }
+  ],
+  "sets": [
+    {
+      "id": "SET-RIDGE",
+      "kind": "set",
+      "name": "Ridge Camp habitat",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Two-module tin can, solar skirt, airlock facing east",
+      "turnaround": "bible/SET-RIDGE-ref.png",
+      "checksum": null
+    }
+  ],
+  "props": [
+    {
+      "id": "PROP-DRILL",
+      "kind": "prop",
+      "name": "Core drill",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Straight bit, yellow depth marks, always mounted on the right arm",
+      "turnaround": "bible/PROP-DRILL-turnaround.png",
+      "checksum": null
+    }
+  ]
+}

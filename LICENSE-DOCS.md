@@ -17,6 +17,9 @@ https://creativecommons.org/licenses/by/4.0/
 - `SECURITY.md`
 - `scripts/README.md`
 - `templates/*` (all files in the `templates/` folder)
+- `docs/*` (all files in the `docs/` folder)
+- `examples/*` (all files in the `examples/` folder)
+- `schemas/*` (all files in the `schemas/` folder)
 - `.github/ISSUE_TEMPLATE/*`
 
 The code in `scripts/` and `tests/` retains previously granted rights under the Apache License, Version 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

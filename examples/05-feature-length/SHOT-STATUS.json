@@ -1,0 +1,8 @@
+{
+  "schema": "omm.shot_status.v1",
+  "sequence_id": "SEQ-01",
+  "shots": [
+    {"shot_id": "P01-01", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/P01-01.mp4"},
+    {"shot_id": "P01-02", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/P01-02.mp4"}
+  ]
+}

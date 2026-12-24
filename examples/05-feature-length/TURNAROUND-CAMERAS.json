@@ -1,0 +1,12 @@
+{
+  "schema": "omm.turnaround_cameras.v1",
+  "asset_id": "VES-SKIFF",
+  "blend_file": "bible/VES-SKIFF.blend",
+  "blend_checksum": null,
+  "cameras": [
+    {"name": "front", "location": [0.0, -10.0, 2.0], "rotation": [90.0, 0.0, 0.0]},
+    {"name": "side", "location": [10.0, 0.0, 2.0], "rotation": [90.0, 0.0, 90.0]},
+    {"name": "rear", "location": [0.0, 10.0, 2.0], "rotation": [90.0, 0.0, 180.0]},
+    {"name": "ventral", "location": [0.0, 0.0, -10.0], "rotation": [0.0, 0.0, 0.0]}
+  ]
+}

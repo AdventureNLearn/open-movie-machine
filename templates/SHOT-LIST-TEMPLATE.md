@@ -51,6 +51,10 @@ Target runtime: [MM:SS]
 | [scene] | [N] | [S] | [S x fps] |
 | **Total** | [N] | [S] | [frames] |
 
+## 3. Continuity (optional)
+
+After picture, fill a continuity review for adjacent shots ([CONTINUITY-REVIEW.example.json](CONTINUITY-REVIEW.example.json)) and run `scripts/continuity_gate.py`. The 12-column table above is unchanged and is still what `build_episode.py` reads.
+
 ## Optional credit
 
 Optional end-credits line (not required):

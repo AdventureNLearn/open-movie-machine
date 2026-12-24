@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "omm.project_manifest.v1",
+  "title": "Open Movie Machine project manifest",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "project_id", "title", "kind", "maturity", "fps"],
+  "properties": {
+    "schema": { "const": "omm.project_manifest.v1" },
+    "project_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "kind": { "enum": ["talking_avatar", "proof_slice", "short_film", "episodic", "feature"] },
+    "maturity": { "enum": ["verified", "experimental", "planned"] },
+    "fps": { "type": "integer", "minimum": 1 },
+    "render_profile": { "type": "string" },
+    "shot_list": { "type": "string" },
+    "audio_bus": { "type": "string" },
+    "clips_dir": { "type": "string" },
+    "audio_root": { "type": "string" },
+    "canon_registry": { "type": "string" },
+    "visual_bible": { "type": "string" },
+    "shot_status": { "type": "string" },
+    "polish_pass": { "type": "string" },
+    "handoff": { "type": "string" }
+  }
+}

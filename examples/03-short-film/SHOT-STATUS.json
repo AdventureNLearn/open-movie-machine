@@ -1,0 +1,12 @@
+{
+  "schema": "omm.shot_status.v1",
+  "sequence_id": "SEQ-LESSON",
+  "shots": [
+    {"shot_id": "LS-01", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/LS-01.mp4"},
+    {"shot_id": "LS-02", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/LS-02.mp4"},
+    {"shot_id": "LS-03", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/LS-03.mp4"},
+    {"shot_id": "LS-04", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/LS-04.mp4"},
+    {"shot_id": "LS-05", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/LS-05.mp4"},
+    {"shot_id": "LS-06", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/LS-06.mp4"}
+  ]
+}

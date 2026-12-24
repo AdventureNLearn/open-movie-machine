@@ -1,0 +1,6 @@
+{
+  "schema": "omm.call_budget.v1",
+  "sequence_id": "LANE-C",
+  "max_generation_calls": 8,
+  "used_generation_calls": 0
+}

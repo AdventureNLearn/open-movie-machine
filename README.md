@@ -28,13 +28,24 @@ Please read this before you clone, run, or post anything.
 | [templates/CHARACTER-RIG-CONFIG.example.json](templates/CHARACTER-RIG-CONFIG.example.json) | Example character geometry & landmark config for 60 fps cel-rig lip sync |
 | [templates/CUTS-TEMPLATE.csv](templates/CUTS-TEMPLATE.csv) | Blank 60 fps cut manifest for `platecheck.py` and `mixcheck.py audio` |
 | [templates/RIG-TEMPLATE.csv](templates/RIG-TEMPLATE.csv) | Blank dialogue/rig manifest for `mixcheck.py align` and `rigsync` |
+| [templates/VISUAL-BIBLE-TEMPLATE.md](templates/VISUAL-BIBLE-TEMPLATE.md) | Blank Visual Bible (turnarounds + continuity gate) |
+| [templates/CANON-REGISTRY.example.json](templates/CANON-REGISTRY.example.json) | Versioned character / vessel / set / prop registry |
+| [templates/RENDER-PROFILES.json](templates/RENDER-PROFILES.json) | Named assembly profiles (`broadcast_1080p24`, `iteration_720p24`) |
+| [docs/PRODUCTION-LESSONS.md](docs/PRODUCTION-LESSONS.md) | Cinematic production lessons (Verified / Experimental / Planned) |
+| [docs/CAPABILITY-MATRIX.md](docs/CAPABILITY-MATRIX.md) | Evidence matrix |
+| [docs/STUDIO-INTERFACE.md](docs/STUDIO-INTERFACE.md) | Backward-compatible contract notes for Open Movie Maker Studio |
+| [examples/](examples/) | Generic talking-avatar, proof-slice, short, episodic, and feature examples |
+| [schemas/](schemas/) | JSON Schema documents for the optional manifests |
 | [scripts/build_episode.py](scripts/build_episode.py) | Deterministic FFmpeg assembly and loudness QA |
 | [scripts/make_smoke_test.py](scripts/make_smoke_test.py) | Builds a tiny 2-shot demo project and checks the result |
 | [scripts/rhubarb_cel_rig.py](scripts/rhubarb_cel_rig.py) | Local CPU 60 fps Rhubarb cel-rig lip-sync renderer |
 | [scripts/make_lip_sync_smoke_test.py](scripts/make_lip_sync_smoke_test.py) | Synthetic 5-plate smoke test for `rhubarb_cel_rig.py` |
 | [scripts/platecheck.py](scripts/platecheck.py) | Plate QC: checks finished 60 fps plates against `CUTS.csv` and builds cut-boundary contact sheets |
 | [scripts/mixcheck.py](scripts/mixcheck.py) | Audio and lip-sync QC: master loudness and peaks, dialogue-stem alignment, and lip-sync trace checks |
-| [tests/](tests/) | Automated tests for the QC scripts, the raw performance trace, and the WAV reader |
+| [scripts/validate_manifest.py](scripts/validate_manifest.py) | Validate optional JSON manifests (project, canon, checkpoints, handoff, profiles) |
+| [scripts/continuity_gate.py](scripts/continuity_gate.py) | Cut-to-cut spatial continuity hard gate |
+| [scripts/checksum_bundle.py](scripts/checksum_bundle.py) | SHA-256 write / verify / immutable superseded archive |
+| [tests/](tests/) | Automated tests for the QC scripts, the raw performance trace, the WAV reader, and the production-lesson manifests |
 | [scripts/README.md](scripts/README.md) | Script usage, inputs, safe defaults |
 | [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) | Optional *THE FROG CREW* guest character request form |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, and the guest character guide |
@@ -89,9 +100,13 @@ The pipeline, in order:
 2. **Shot list.** Break the script into timed shots with framing, camera, lighting, characters, dialogue, lip-sync flag and transitions.
 3. **Voice-first audio and lip sync.** Record and lock every dialogue line as a WAV **before** the talking shots are made, then drive mouth movement from the locked audio so mouths match the words.
 4. **Audio bus.** List every audio cue in one table with exact frame positions, gains and fades.
-5. **Deterministic FFmpeg assembly and loudness QA.** Assemble picture and audio the same way every time from the shot list and audio bus, then check loudness (target **-14 LUFS**, true peak at or below **-1.4 dBTP**), frame count, sync and decode errors.
+5. **Deterministic FFmpeg assembly and loudness QA.** Assemble picture and audio the same way every time from the shot list and audio bus, then check loudness (target **-14 LUFS**, true peak at or below **-1.4 dBTP**), frame count, sync and decode errors. Optional `--profile iteration_720p24` selects 1280×720 and a non-normalizing limiter; omitting `--profile` keeps the defaults above.
+
+Multi-sequence and feature-length work adds a locked Visual Bible, a continuity hard gate, shot-status checkpoints, and provider-independent checksummed handoffs. See [docs/PRODUCTION-LESSONS.md](docs/PRODUCTION-LESSONS.md) and [examples/](examples/).
 
 Full steps: [PROCESS.md](PROCESS.md).
+
+Open Movie Maker Studio ([AdventureNLearn/open-movie-maker-studio](https://github.com/AdventureNLearn/open-movie-maker-studio)) is a separate GUI. Engine CLI flags that Studio already generates stay valid; new flags and JSON manifests are optional. Contract notes: [docs/STUDIO-INTERFACE.md](docs/STUDIO-INTERFACE.md).
 
 ## Optional community channel: THE FROG CREW Guest Character Requests
 

@@ -1,0 +1,21 @@
+{
+  "schema": "omm.qa_receipt.v1",
+  "engine_version": "1.1.0",
+  "output": "output/episode.mp4",
+  "sha256": null,
+  "render_profile": "broadcast_1080p24",
+  "limiter_mode": "normalize",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "target_lufs": -14.0,
+  "target_tp": -1.4,
+  "overall_pass": false,
+  "checks": {
+    "frames": {"pass": false, "expected": 0, "actual": 0},
+    "loudness": {"pass": false, "target": -14.0, "actual": null, "tolerance": 0.5},
+    "true_peak": {"pass": false, "ceiling": -1.4, "actual": null},
+    "decode_errors": {"pass": false, "actual": null}
+  },
+  "notes": "Written by scripts/build_episode.py --json-report. Example values are placeholders."
+}
