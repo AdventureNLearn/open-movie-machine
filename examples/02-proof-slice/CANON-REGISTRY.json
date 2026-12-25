@@ -1,0 +1,54 @@
+{
+  "schema": "omm.canon_registry.v1",
+  "registry_version": 1,
+  "supersedes": null,
+  "status": "locked",
+  "characters": [
+    {
+      "id": "CHAR-RIO",
+      "kind": "character",
+      "name": "Courier Rio",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Short courier, insulated jacket, helmet under the arm on the left",
+      "turnaround": "bible/CHAR-RIO-turnaround.png",
+      "checksum": null
+    }
+  ],
+  "vessels": [
+    {
+      "id": "VES-SKIFF",
+      "kind": "vessel",
+      "name": "Harbor skiff",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Asymmetric starboard crane-notch, twin bow lights, ventral cargo clamp offset to port",
+      "turnaround": "bible/VES-SKIFF-turnaround.png",
+      "checksum": null
+    }
+  ],
+  "sets": [
+    {
+      "id": "SET-DOCK",
+      "kind": "set",
+      "name": "Crane dock",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Three-bay crane, yellow safety stripe on the left of the ramp",
+      "turnaround": "bible/SET-DOCK-ref.png",
+      "checksum": null
+    }
+  ],
+  "props": [
+    {
+      "id": "PROP-CRATE",
+      "kind": "prop",
+      "name": "Sealed crate",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Long crate, two red latches on the near short face, stencil on the lid",
+      "turnaround": "bible/PROP-CRATE-turnaround.png",
+      "checksum": null
+    }
+  ]
+}

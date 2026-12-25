@@ -16,6 +16,10 @@ my-episode/
 *.webp
 platecheck-out/
 mixcheck-out/
+continuity-out/
+manifest-out/
+handoff-out/
+archive/
 *_raw-performance.json
 *-performance.json
 *-report.md

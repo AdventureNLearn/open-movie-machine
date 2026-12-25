@@ -13,7 +13,8 @@ Historical and retained licensing notices:
   License, Version 2.0. See the LICENSE file.
 
 - Documentation and templates: README.md, PROCESS.md, CONTRIBUTING.md,
-  SECURITY.md, scripts/README.md, the files in templates/, and the files
+  SECURITY.md, scripts/README.md, the files in templates/, docs/,
+  examples/, schemas/, and the files
   in .github/ISSUE_TEMPLATE/ retain previously granted rights under the Creative Commons
   Attribution 4.0 International License (CC BY 4.0). See LICENSE-DOCS.md
   and https://creativecommons.org/licenses/by/4.0/

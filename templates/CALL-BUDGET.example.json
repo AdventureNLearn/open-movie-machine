@@ -1,0 +1,7 @@
+{
+  "schema": "omm.call_budget.v1",
+  "sequence_id": "SEQ-01",
+  "max_generation_calls": 8,
+  "used_generation_calls": 0,
+  "notes": "Per-run generation-call budget for one sequence lane. Set max_generation_calls below your own provider session ceiling, with a safety margin. This repository does not set, track, or publish anyone's account quotas."
+}

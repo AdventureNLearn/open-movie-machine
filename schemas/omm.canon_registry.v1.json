@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "omm.canon_registry.v1",
+  "title": "Open Movie Machine canon registry",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "registry_version"],
+  "properties": {
+    "schema": { "const": "omm.canon_registry.v1" },
+    "registry_version": { "type": "integer", "minimum": 1 },
+    "supersedes": { "type": ["integer", "null"] },
+    "characters": { "type": "array" },
+    "vessels": { "type": "array" },
+    "sets": { "type": "array" },
+    "props": { "type": "array" }
+  }
+}

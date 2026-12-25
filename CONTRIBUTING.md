@@ -40,6 +40,10 @@ Blank Issues are turned off, so every request goes through the form.
 - Submitting does not guarantee inclusion. A character may be adapted to fit the story and style.
 - If your frog appears in the series, you can be credited by the public X or GitHub handle you gave in the form. Leave it blank if you prefer no credit.
 
+## Production lessons and examples
+
+Generic cinematic lessons live in `docs/` and `examples/`. Keep new examples synthetic and public-domain. Do not add private production titles, personal data, host paths, secrets, or account metrics. See [docs/SANITIZATION.md](docs/SANITIZATION.md).
+
 ## Template feedback
 
 If you use the Movie Machine template for your own series and find a mistake or a gap in the templates or playbook, you can open a pull request with a fix. Please do not include private paths, personal data, keys or media you do not have the right to share.

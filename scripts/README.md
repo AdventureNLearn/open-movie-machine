@@ -10,6 +10,11 @@ Episode assembly scripts (Python 3.9+ standard library only + FFmpeg) and local 
 | `make_lip_sync_smoke_test.py` | Generates a synthetic 5-plate cel bank, WAV, and cues in a temp folder, runs `rhubarb_cel_rig.py`, and verifies the 60 fps MP4 |
 | `platecheck.py` | Checks finished 60 fps plates against a `CUTS.csv` cut manifest (see `templates/CUTS-TEMPLATE.csv`) and builds cut-boundary contact sheets |
 | `mixcheck.py` | Checks master audio (sample rate, channels, duration, loudness, true peak), dialogue-stem placement drift, and lip-sync performance traces against `RIG.csv` (see `templates/RIG-TEMPLATE.csv`) |
+| `omm_manifest.py` | Shared helpers for optional JSON manifests (imported by the scripts below; not a CLI) |
+| `validate_manifest.py` | Validate optional JSON manifests (`omm.*.v1`) |
+| `continuity_gate.py` | Sequence-level cut-to-cut continuity hard gate |
+| `checksum_bundle.py` | Write / verify SHA-256 manifests; immutable superseded archive |
+| `make_production_examples.py` | Validate the generic examples; optional FFmpeg proof-slice splice |
 
 ## Smoke test
 
@@ -48,6 +53,9 @@ python3 scripts/build_episode.py \
 | `--test` | Use slate cards for every shot |
 | `--width`, `--height`, `--fps` | Output format (default 1920x1080 at 24 fps) |
 | `--target-lufs`, `--target-tp` | Loudness targets (default -14.0 LUFS and -1.4 dBTP) |
+| `--limiter-mode` | `normalize` (default, two-pass loudnorm then limiter) or `limit-only` (non-normalizing `alimiter`, `level=disabled`) |
+| `--profile` | Optional named profile from `templates/RENDER-PROFILES.json`. Unset keeps historical defaults. Explicit size/loudness flags override the profile. |
+| `--json-report` | Optional `omm.qa_receipt.v1` JSON (not written during `--dry-run`) |
 
 Run `python3 scripts/build_episode.py --help` for every option.
 
@@ -202,4 +210,17 @@ python3 -m pip install pytest numpy opencv-python Pillow
 python3 -m pytest -q tests
 ```
 
-`tests/` covers `platecheck.py`, `mixcheck.py`, the `--raw-performance-out` trace, and the WAV reader. Media fixtures are generated in temporary folders at test time; tests that need `ffmpeg`/`ffprobe` or `Pillow` are skipped if those are missing.
+`tests/` covers `platecheck.py`, `mixcheck.py`, the `--raw-performance-out` trace, the WAV reader, optional JSON manifests, render-profile defaults, continuity gates, checksum archives, example files, and a public sanitization scan. Media fixtures are generated in temporary folders at test time; tests that need `ffmpeg`/`ffprobe` or `Pillow` are skipped if those are missing.
+
+### Optional JSON manifests and continuity gate
+
+```bash
+python3 scripts/validate_manifest.py --dir examples
+python3 scripts/continuity_gate.py --review examples/02-proof-slice/CONTINUITY-REVIEW.json \
+  --shot-status examples/02-proof-slice/SHOT-STATUS.json \
+  --turnaround examples/02-proof-slice/TURNAROUND-CAMERAS.json --dry-run
+python3 scripts/checksum_bundle.py write --root my-episode --out my-episode/SHA256SUMS.txt
+python3 scripts/make_production_examples.py          # validate examples; --ffmpeg for a tiny splice
+```
+
+These scripts use the Python standard library only. They do not replace `build_episode.py`. The 12-column shot list, `AUDIO-BUS.csv`, engine `CUTS.csv`, and `RIG.csv` contracts are unchanged.

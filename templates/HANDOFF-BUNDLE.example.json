@@ -1,0 +1,15 @@
+{
+  "schema": "omm.handoff_bundle.v1",
+  "bundle_id": "HANDOFF-EXAMPLE",
+  "status_markdown": "STATUS.md",
+  "provider": "local",
+  "notes": "Self-contained Markdown status plus checksummed files. Paths are relative. No host home directories, no credentials, no account metrics. Any compute or model provider can pick this bundle up without vendor lock-in.",
+  "files": [
+    {"path": "STATUS.md", "sha256": null, "role": "report"},
+    {"path": "SHOT-LIST.md", "sha256": null, "role": "manifest"},
+    {"path": "AUDIO-BUS.csv", "sha256": null, "role": "manifest"},
+    {"path": "CANON-REGISTRY.json", "sha256": null, "role": "canon"},
+    {"path": "SHOT-STATUS.json", "sha256": null, "role": "manifest"},
+    {"path": "SHA256SUMS.txt", "sha256": null, "role": "other"}
+  ]
+}

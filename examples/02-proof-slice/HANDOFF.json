@@ -1,0 +1,14 @@
+{
+  "schema": "omm.handoff_bundle.v1",
+  "bundle_id": "HANDOFF-SLICE-HARBOR",
+  "status_markdown": "STATUS.md",
+  "provider": "local",
+  "files": [
+    {"path": "STATUS.md", "sha256": null, "role": "report"},
+    {"path": "SHOT-LIST.md", "sha256": null, "role": "manifest"},
+    {"path": "AUDIO-BUS.csv", "sha256": null, "role": "manifest"},
+    {"path": "CANON-REGISTRY.json", "sha256": null, "role": "canon"},
+    {"path": "CONTINUITY-REVIEW.json", "sha256": null, "role": "bible"},
+    {"path": "SHOT-STATUS.json", "sha256": null, "role": "manifest"}
+  ]
+}

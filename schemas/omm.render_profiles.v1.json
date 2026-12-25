@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "omm.render_profiles.v1",
+  "title": "Open Movie Machine render profiles",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "profiles"],
+  "properties": {
+    "schema": { "const": "omm.render_profiles.v1" },
+    "profiles": { "type": "object", "minProperties": 1 }
+  }
+}

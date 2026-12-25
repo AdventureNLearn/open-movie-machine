@@ -1,0 +1,5 @@
+row_id,bus,cue_id,snd_or_mus_id,shot_id,file,in_frame,out_frame,gain_db,fade_in_frames,fade_out_frames,prelap_frames,duck_db,duck_attack_ms,duck_release_ms,loop_or_trim,palette,notes
+DIA-0001,dialogue,LINE-001,VO-VALE,LS-02,dialogue/VALE-001.wav,1008,1200,0,0,0,0,,,,,,Vale: Count the teeth first.
+DIA-0002,dialogue,LINE-002,VO-NESH,LS-04,dialogue/NESH-001.wav,2976,3168,0,0,0,0,,,,,,Nesh: Seat it at four.
+DIA-0003,dialogue,LINE-003,VO-VALE,LS-05,dialogue/VALE-002.wav,4032,4224,0,0,0,0,,,,,,Vale: You have the shop.
+AMB-0001,ambience,CUE-001,SND-SHOP,LS-01,ambience/shop.wav,0,5760,-14,24,24,0,,,,loop,W1,Shop tone.

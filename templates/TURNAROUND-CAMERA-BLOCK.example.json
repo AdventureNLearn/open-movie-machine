@@ -1,0 +1,13 @@
+{
+  "schema": "omm.turnaround_cameras.v1",
+  "asset_id": "VES-001",
+  "blend_file": "bible/VES-001.blend",
+  "blend_checksum": null,
+  "notes": "Named cameras stored in one 3D scene file so orthographic/perspective blocking frames are deterministic. Generate 2D turnaround sheets from these cameras; do not invent four views from independent 2D prompts. Blender (or any other DCC) is optional and is not bundled.",
+  "cameras": [
+    {"name": "front", "location": [0.0, -8.0, 1.5], "rotation": [90.0, 0.0, 0.0]},
+    {"name": "side", "location": [8.0, 0.0, 1.5], "rotation": [90.0, 0.0, 90.0]},
+    {"name": "rear", "location": [0.0, 8.0, 1.5], "rotation": [90.0, 0.0, 180.0]},
+    {"name": "ventral", "location": [0.0, 0.0, -8.0], "rotation": [0.0, 0.0, 0.0]}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "omm.shot_status.v1",
+  "sequence_id": "SEQ-HANDOFF",
+  "shots": [
+    {"shot_id": "HF-01", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/HF-01.mp4"},
+    {"shot_id": "HF-02", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/HF-02.mp4"},
+    {"shot_id": "HF-03", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/HF-03.mp4"},
+    {"shot_id": "HF-04", "status": "planned", "qa_pass": false, "retry_count": 0, "checksum": null, "clip": "clips/HF-04.mp4"}
+  ]
+}

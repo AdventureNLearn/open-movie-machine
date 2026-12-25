@@ -1,0 +1,15 @@
+{
+  "schema": "omm.shot_status.v1",
+  "sequence_id": "SEQ-WREN",
+  "shots": [
+    {
+      "shot_id": "WREN-01",
+      "status": "planned",
+      "qa_pass": false,
+      "retry_count": 0,
+      "checksum": null,
+      "clip": "clips/WREN-01.mp4",
+      "notes": "MCU. Lip sync yes. Mouth QA required."
+    }
+  ]
+}

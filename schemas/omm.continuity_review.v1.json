@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "omm.continuity_review.v1",
+  "title": "Open Movie Machine continuity review",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "sequence_id", "visual_bible_locked", "pairs"],
+  "properties": {
+    "schema": { "const": "omm.continuity_review.v1" },
+    "sequence_id": { "type": "string" },
+    "visual_bible_locked": { "type": "boolean" },
+    "pairs": { "type": "array" }
+  }
+}

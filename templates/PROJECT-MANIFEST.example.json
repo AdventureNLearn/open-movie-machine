@@ -1,0 +1,19 @@
+{
+  "schema": "omm.project_manifest.v1",
+  "project_id": "PROJ-EXAMPLE",
+  "title": "Example project",
+  "kind": "proof_slice",
+  "maturity": "verified",
+  "fps": 24,
+  "render_profile": "broadcast_1080p24",
+  "shot_list": "SHOT-LIST.md",
+  "audio_bus": "AUDIO-BUS.csv",
+  "clips_dir": "clips",
+  "audio_root": "audio",
+  "canon_registry": "CANON-REGISTRY.json",
+  "visual_bible": "VISUAL-BIBLE.md",
+  "shot_status": "SHOT-STATUS.json",
+  "polish_pass": "POLISH-PASS-NOTES.md",
+  "handoff": "HANDOFF.json",
+  "notes": "Copy this file into your episode folder and replace placeholders. Paths are relative. Do not commit private media."
+}

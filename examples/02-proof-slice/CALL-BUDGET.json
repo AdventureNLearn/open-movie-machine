@@ -1,0 +1,6 @@
+{
+  "schema": "omm.call_budget.v1",
+  "sequence_id": "SEQ-HANDOFF",
+  "max_generation_calls": 6,
+  "used_generation_calls": 0
+}

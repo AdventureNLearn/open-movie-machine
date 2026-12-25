@@ -35,6 +35,10 @@ Copy these word for word into every generation once locked.
 - Designs that drift from the approved reference
 - Views of the same character that disagree
 
+## 3D-locked turnarounds (optional, required for hero hard-surface)
+
+If this production has a vessel, vehicle, or hero prop that must match cut to cut, do not generate its four views from independent 2D prompts. Point at a canon registry row and a named-camera block ([TURNAROUND-CAMERA-BLOCK.example.json](TURNAROUND-CAMERA-BLOCK.example.json)). Views of the same asset that disagree are a reject.
+
 ## Approvals
 | Item | Option | Status | Date |
 |---|---|---|---|

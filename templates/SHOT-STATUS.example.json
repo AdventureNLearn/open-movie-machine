@@ -1,0 +1,25 @@
+{
+  "schema": "omm.shot_status.v1",
+  "sequence_id": "SEQ-01",
+  "notes": "Shot-level checkpoint. Replace only failing shots (bisectional re-shoot) and re-assemble. Locked shots must have qa_pass true and a checksum once the clip exists.",
+  "shots": [
+    {
+      "shot_id": "SC-01",
+      "status": "planned",
+      "qa_pass": false,
+      "retry_count": 0,
+      "checksum": null,
+      "clip": "clips/SC-01.mp4",
+      "notes": ""
+    },
+    {
+      "shot_id": "SC-02",
+      "status": "planned",
+      "qa_pass": false,
+      "retry_count": 0,
+      "checksum": null,
+      "clip": "clips/SC-02.mp4",
+      "notes": ""
+    }
+  ]
+}

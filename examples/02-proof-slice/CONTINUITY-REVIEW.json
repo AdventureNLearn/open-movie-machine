@@ -1,0 +1,41 @@
+{
+  "schema": "omm.continuity_review.v1",
+  "sequence_id": "SEQ-HANDOFF",
+  "visual_bible_locked": true,
+  "visual_bible_checksum": null,
+  "pairs": [
+    {
+      "from_shot": "HF-01",
+      "to_shot": "HF-02",
+      "axes": {
+        "silhouette": "pass",
+        "screen_direction": "pass",
+        "set_architecture": "pass",
+        "prop_persistence": "pass",
+        "lighting_temperature": "pass"
+      }
+    },
+    {
+      "from_shot": "HF-02",
+      "to_shot": "HF-03",
+      "axes": {
+        "silhouette": "pass",
+        "screen_direction": "pass",
+        "set_architecture": "pass",
+        "prop_persistence": "pass",
+        "lighting_temperature": "pass"
+      }
+    },
+    {
+      "from_shot": "HF-03",
+      "to_shot": "HF-04",
+      "axes": {
+        "silhouette": "pass",
+        "screen_direction": "pass",
+        "set_architecture": "pass",
+        "prop_persistence": "pass",
+        "lighting_temperature": "pass"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+row_id,bus,cue_id,snd_or_mus_id,shot_id,file,in_frame,out_frame,gain_db,fade_in_frames,fade_out_frames,prelap_frames,duck_db,duck_attack_ms,duck_release_ms,loop_or_trim,palette,notes
+DIA-0001,dialogue,LINE-VO-001,VO-NARR,E01-03,dialogue/NARR-001.wav,204,276,0,0,0,0,,,,,,Off-screen VO. No lip sync.
+AMB-0001,ambience,CUE-001,SND-MARS,E01-01,ambience/ridge.wav,0,288,-16,12,12,0,,,,loop,W1,Thin wind.

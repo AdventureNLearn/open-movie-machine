@@ -36,10 +36,11 @@ import tempfile
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SAFE_ENV_KEYS = ("PATH", "HOME", "TMPDIR", "LANG")
 ANTI_CLICK_S = 0.010
 AUDIO_BUSES = ("dialogue", "music", "sfx", "ambience")
+LIMITER_MODES = ("normalize", "limit-only")
 
 
 def safe_env() -> Dict[str, str]:
@@ -658,11 +659,27 @@ def mux_limited(video: Path, audio: Path, out: Path, gain_db: float, ceiling_db:
 def master_loudness(video: Path, mix: Path, out: Path, args, tmp: Path, frames: int,
                     audio_kbps: int = 192) -> List[str]:
     log: List[str] = []
+    mode = getattr(args, "limiter_mode", "normalize") or "normalize"
+    if mode not in LIMITER_MODES:
+        raise BuildError(f"Unknown --limiter-mode '{mode}' (normalize or limit-only)")
+    ceiling = args.target_tp - 0.4  # headroom for AAC inter-sample overshoot
+    if mode == "limit-only":
+        # Non-normalizing path: true-peak limit only. LUFS is measured, not rewritten.
+        source = mix
+        gain = 0.0
+        log.append("limiter_mode=limit-only (alimiter level=disabled; no loudnorm gain staging)")
+        for attempt in range(1, 7):
+            mux_limited(video, source, out, gain, ceiling, args.preset or "medium", args.crf, audio_kbps, frames)
+            oi, otp = measure_loudness(out)
+            log.append(f"pass {attempt}: gain {gain:+.2f} dB, ceiling {ceiling:.2f} dB -> {oi:.1f} LUFS / {otp:.1f} dBTP")
+            if otp <= args.target_tp:
+                break
+            ceiling -= max(0.3, otp - args.target_tp + 0.1)
+        return log
     normed = tmp / "mix_norm.wav"
     loudnorm_two_pass(mix, normed, args.target_lufs, args.target_tp - 0.6)
     i_val, _ = measure_loudness(normed)
     gain = 0.0 if math.isinf(i_val) else args.target_lufs - i_val
-    ceiling = args.target_tp - 0.4  # headroom for AAC inter-sample overshoot
     for attempt in range(1, 7):
         mux_limited(video, normed, out, gain, ceiling, args.preset or "medium", args.crf, audio_kbps, frames)
         oi, otp = measure_loudness(out)
@@ -685,11 +702,43 @@ def fmt_runtime(frames: int, fps: int) -> str:
     return f"{int(s // 60)}:{s % 60:06.3f}"
 
 
+def write_json_report(path: Path, plan: Plan, args, result: dict, ok: bool,
+                      frames: int, integrated: float, true_peak: float, decode_err: int) -> None:
+    """Optional QA receipt JSON. Additive; default Markdown report is unchanged."""
+    limiter_mode = getattr(args, "limiter_mode", "normalize") or "normalize"
+    lufs_tol = 1.5 if limiter_mode == "limit-only" else 0.5
+    ok_lufs = math.isinf(integrated) or abs(integrated - args.target_lufs) <= lufs_tol
+    payload = {
+        "schema": "omm.qa_receipt.v1",
+        "engine_version": VERSION,
+        "output": args.out.name,
+        "sha256": result.get("SHA-256"),
+        "render_profile": getattr(args, "profile", None),
+        "limiter_mode": limiter_mode,
+        "width": args.width,
+        "height": args.height,
+        "fps": plan.fps,
+        "target_lufs": args.target_lufs,
+        "target_tp": args.target_tp,
+        "overall_pass": ok,
+        "checks": {
+            "frames": {"pass": frames == plan.total_frames, "expected": plan.total_frames, "actual": frames},
+            "loudness": {"pass": ok_lufs, "target": args.target_lufs, "actual": integrated, "tolerance": lufs_tol},
+            "true_peak": {"pass": true_peak <= args.target_tp, "ceiling": args.target_tp, "actual": true_peak},
+            "decode_errors": {"pass": decode_err == 0, "actual": decode_err},
+        },
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
 def write_report(path: Path, plan: Plan, args, result: dict) -> None:
     L = []
     L.append(f"# Build report: {args.out.name}")
     L.append("")
     L.append(f"Movie Machine assembly script version {VERSION}.")
+    if getattr(args, "profile", None):
+        L.append(f"Render profile: `{args.profile}` (limiter_mode={getattr(args, 'limiter_mode', 'normalize')}).")
     L.append("")
     L.append("| Check | Result |")
     L.append("|---|---|")
@@ -755,6 +804,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--upscale-filter", default="lanczos")
     p.add_argument("--target-lufs", type=float, default=-14.0)
     p.add_argument("--target-tp", type=float, default=-1.4)
+    p.add_argument("--limiter-mode", choices=list(LIMITER_MODES), default="normalize",
+                   help="normalize: two-pass loudnorm then true-peak limit (default). "
+                        "limit-only: non-normalizing alimiter (opt-in; used by iteration_720p24).")
+    p.add_argument("--profile", default=None,
+                   help="Optional named render profile from templates/RENDER-PROFILES.json "
+                        "(or --profile-file). Explicit --width/--height/--fps/--target-lufs/"
+                        "--target-tp/--limiter-mode flags override the profile. Default behavior "
+                        "with no --profile is unchanged (1920x1080 @ 24 fps, -14 LUFS, -1.4 dBTP).")
+    p.add_argument("--profile-file", type=Path, default=None,
+                   help="Optional RENDER-PROFILES.json (default: templates/RENDER-PROFILES.json).")
+    p.add_argument("--json-report", type=Path, default=None,
+                   help="Optional QA receipt JSON (omm.qa_receipt.v1). Not written during --dry-run.")
     p.add_argument("--preset", default=None, help="x264 preset (default: medium).")
     p.add_argument("--crf", type=int, default=18)
     p.add_argument("--phone-copy", type=Path, default=None, help="Optional smaller 540p copy for phones.")
@@ -764,7 +825,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    argv_list = list(sys.argv[1:] if argv is None else argv)
     args = build_arg_parser().parse_args(argv)
+    if getattr(args, "profile", None):
+        scripts_dir = Path(__file__).resolve().parent
+        sys.path.insert(0, str(scripts_dir))
+        try:
+            import omm_manifest as om
+            profiles = om.load_profiles_file(args.profile_file)
+            om.apply_profile_to_namespace(args, argv_list, profiles)
+        except Exception as e:
+            print(f"ERROR: render profile: {e}", file=sys.stderr)
+            return 2
     for tool in ("ffmpeg", "ffprobe"):
         if shutil.which(tool, path=safe_env().get("PATH")) is None:
             print(f"ERROR: {tool} not found on PATH", file=sys.stderr)
@@ -841,8 +913,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         write_report(report, plan, args, result)
         for k, val in result.items():
             print(f"{k}: {val}")
-        ok = (frames == plan.total_frames and derr == 0 and otp <= args.target_tp
-              and (math.isinf(oi) or abs(oi - args.target_lufs) <= 0.5))
+        limiter_mode = getattr(args, "limiter_mode", "normalize") or "normalize"
+        lufs_tol = 1.5 if limiter_mode == "limit-only" else 0.5
+        ok_lufs = math.isinf(oi) or abs(oi - args.target_lufs) <= lufs_tol
+        ok = (frames == plan.total_frames and derr == 0 and otp <= args.target_tp and ok_lufs)
+        if getattr(args, "json_report", None):
+            write_json_report(args.json_report, plan, args, result, ok, frames, oi, otp, derr)
         print("BUILD OK" if ok else "BUILD FINISHED WITH CHECK FAILURES")
         return 0 if ok else 4
     except (BuildError, subprocess.CalledProcessError) as e:

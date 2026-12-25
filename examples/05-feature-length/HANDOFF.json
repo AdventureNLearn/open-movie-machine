@@ -1,0 +1,13 @@
+{
+  "schema": "omm.handoff_bundle.v1",
+  "bundle_id": "HANDOFF-PARCEL",
+  "status_markdown": "STATUS.md",
+  "provider": "local",
+  "files": [
+    {"path": "STATUS.md", "sha256": null, "role": "report"},
+    {"path": "SEQUENCE-BLUEPRINT.md", "sha256": null, "role": "manifest"},
+    {"path": "CANON-REGISTRY.json", "sha256": null, "role": "canon"},
+    {"path": "SHOT-STATUS.json", "sha256": null, "role": "manifest"},
+    {"path": "CALL-BUDGET-A.json", "sha256": null, "role": "other"}
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "omm.canon_registry.v1",
+  "registry_version": 1,
+  "supersedes": null,
+  "status": "locked",
+  "characters": [
+    {
+      "id": "CHAR-MENTOR",
+      "kind": "character",
+      "name": "Mentor Vale",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Tall, leather apron, grey braid, left-handed",
+      "turnaround": "bible/CHAR-MENTOR-turnaround.png",
+      "checksum": null
+    },
+    {
+      "id": "CHAR-JUNIOR",
+      "kind": "character",
+      "name": "Junior Nesh",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Shorter, canvas apron, always one glove tucked at the belt",
+      "turnaround": "bible/CHAR-JUNIOR-turnaround.png",
+      "checksum": null
+    }
+  ],
+  "vessels": [],
+  "sets": [
+    {
+      "id": "SET-SHOP",
+      "kind": "set",
+      "name": "Repair shop",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Two workbenches, north window, stove on the right",
+      "turnaround": "bible/SET-SHOP-ref.png",
+      "checksum": null
+    }
+  ],
+  "props": [
+    {
+      "id": "PROP-GEAR",
+      "kind": "prop",
+      "name": "Broken gear",
+      "version": 1,
+      "status": "locked",
+      "silhouette": "Twelve teeth, one tooth cracked at the 4 o'clock seat",
+      "turnaround": "bible/PROP-GEAR-turnaround.png",
+      "checksum": null
+    }
+  ]
+}
