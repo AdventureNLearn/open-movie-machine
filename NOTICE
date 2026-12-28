@@ -10,7 +10,7 @@ MITNC-1.0 applies to eligible original code, documentation and templates only to
 Historical and retained licensing notices:
 
 - Code: the files in scripts/ and tests/ retain previously granted rights under the Apache
-  License, Version 2.0. See the LICENSE file.
+  License, Version 2.0. See the LICENSE-APACHE-2.0 file.
 
 - Documentation and templates: README.md, PROCESS.md, CONTRIBUTING.md,
   SECURITY.md, scripts/README.md, the files in templates/, docs/,

@@ -152,7 +152,7 @@ MITNC-1.0 applies to eligible original code, documentation and templates only to
 
 The following historical and retained licenses remain available:
 
-- **Code (historical and retained Apache License 2.0):** previously granted rights in [`scripts/`](scripts/) and [`tests/`](tests/) remain under the Apache License, Version 2.0. The full text is in [`LICENSE`](LICENSE), and the [`NOTICE`](NOTICE) file records the copyright and the license split.
+- **Code (historical and retained Apache License 2.0):** previously granted rights in [`scripts/`](scripts/) and [`tests/`](tests/) remain under the Apache License, Version 2.0. The full text is in [`LICENSE-APACHE-2.0`](LICENSE-APACHE-2.0), and the [`NOTICE`](NOTICE) file records the copyright and the license split.
 - **Docs and templates (historical and retained CC BY 4.0):** [`README.md`](README.md), [`PROCESS.md`](PROCESS.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`scripts/README.md`](scripts/README.md), everything in [`templates/`](templates/), and [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) retain previously granted rights under the Creative Commons Attribution 4.0 International License. See [`LICENSE-DOCS.md`](LICENSE-DOCS.md) for the attribution notice and a copy-paste attribution line.
 
 Optional credit: if you make a film with this template and want to credit it, you can add "Built with Open Movie Machine by @AdventureNLearn" to your credits.
