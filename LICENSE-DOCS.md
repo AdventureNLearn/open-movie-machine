@@ -22,7 +22,7 @@ https://creativecommons.org/licenses/by/4.0/
 - `schemas/*` (all files in the `schemas/` folder)
 - `.github/ISSUE_TEMPLATE/*`
 
-The code in `scripts/` and `tests/` retains previously granted rights under the Apache License, Version 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+The code in `scripts/` and `tests/` retains previously granted rights under the Apache License, Version 2.0. See [`LICENSE-APACHE-2.0`](LICENSE-APACHE-2.0) and [`NOTICE`](NOTICE).
 
 ## What CC BY 4.0 lets you do
 
